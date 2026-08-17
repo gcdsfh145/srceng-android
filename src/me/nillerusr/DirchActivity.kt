@@ -48,7 +48,7 @@ class DirchActivity : ComponentActivity() {
         preferences = getSharedPreferences("mod", MODE_PRIVATE)
         enableEdgeToEdge()
         setContent {
-            SrcEngTheme {
+            AppTheme {
                 DirectoryScreen(
                     roots = storageRoots(),
                     onSelect = { path ->
@@ -182,7 +182,7 @@ private fun DirectoryScreen(
 @Preview(showBackground = true)
 @Composable
 private fun DirectoryPreview() {
-    SrcEngTheme {
+    AppTheme {
         DirectoryScreen(listOf(File("/sdcard")), {}, {})
     }
 }
