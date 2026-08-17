@@ -81,6 +81,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -483,25 +484,40 @@ private fun dynamicColorSchemeOrFallback(context: android.content.Context) = run
 
 // ── Glassmorphism / Liquid Glass theme ──────────────────────────────
 
+/**
+ * Liquid Glass color palette. Surfaces are very transparent so the
+ * colorful gradient background (applied in GlassBackground) bleeds through.
+ * iOS-style light text on translucent cards.
+ */
 private fun glassColorScheme() = darkColorScheme(
-    primary = Color(0xFF007AFF),
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFF007AFF).copy(alpha = 0.15f),
-    onPrimaryContainer = Color(0xFF007AFF),
+    primary = Color(0xFFFFFFFF),
+    onPrimary = Color(0xFF1C1C1E),
+    primaryContainer = Color.White.copy(alpha = 0.18f),
+    onPrimaryContainer = Color.White,
     secondary = Color(0xFF5AC8FA),
     tertiary = Color(0xFF34C759),
-    background = Color(0xFFF2F2F7),
-    surface = Color.White.copy(alpha = 0.70f),
-    surfaceVariant = Color.White.copy(alpha = 0.50f),
-    surfaceContainer = Color.White.copy(alpha = 0.65f),
-    surfaceContainerLow = Color.White.copy(alpha = 0.55f),
-    surfaceContainerHigh = Color.White.copy(alpha = 0.80f),
-    onSurface = Color(0xFF1C1C1E),
-    onSurfaceVariant = Color(0xFF636366),
-    outline = Color(0xFFC6C6C8).copy(alpha = 0.6f),
-    outlineVariant = Color(0xFFE5E5EA),
+    background = Color(0xFF1A0B2E),
+    surface = Color.White.copy(alpha = 0.12f),
+    surfaceVariant = Color.White.copy(alpha = 0.08f),
+    surfaceContainer = Color.White.copy(alpha = 0.15f),
+    surfaceContainerLow = Color.White.copy(alpha = 0.10f),
+    surfaceContainerHigh = Color.White.copy(alpha = 0.22f),
+    onSurface = Color.White,
+    onSurfaceVariant = Color.White.copy(alpha = 0.70f),
+    outline = Color.White.copy(alpha = 0.30f),
+    outlineVariant = Color.White.copy(alpha = 0.15f),
     inverseSurface = Color(0xFF2C2C2E),
-    inverseOnSurface = Color(0xFFF2F2F7),
+    inverseOnSurface = Color.White,
+)
+
+/** Rich purple-blue gradient that shows through the semi-transparent glass surfaces. */
+internal fun glassGradientBrush() = Brush.verticalGradient(
+    colors = listOf(
+        Color(0xFF2D1B69),  // deep purple
+        Color(0xFF1A0B2E),  // darker purple
+        Color(0xFF0D1B3E),  // midnight blue
+        Color(0xFF1A0B2E),  // back to purple
+    )
 )
 
 // ── Main screen ─────────────────────────────────────────────────────
@@ -573,11 +589,21 @@ private fun LauncherMainScreen(
             }
         }
     ) { innerPadding ->
-        AnimatedContent(
-            targetState = selectedTab,
-            transitionSpec = { fadeIn() togetherWith fadeOut() },
-            modifier = Modifier.padding(innerPadding)
-        ) { tab ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .then(
+                    if (themeMode == ThemeMode.GLASS) Modifier.background(glassGradientBrush())
+                    else Modifier.background(MaterialTheme.colorScheme.background)
+                )
+        ) {
+            AnimatedContent(
+                targetState = selectedTab,
+                transitionSpec = { fadeIn() togetherWith fadeOut() },
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+            ) { tab ->
             when (tab) {
                 Tab.GAMES -> GamesScreen(
                     games = games,
@@ -605,6 +631,7 @@ private fun LauncherMainScreen(
                     onLaunch = { onLaunch(null) }
                 )
                 Tab.ABOUT -> AboutPage(onAbout = onAbout, onDismissAbout = onDismissAbout)
+            }
             }
         }
     }

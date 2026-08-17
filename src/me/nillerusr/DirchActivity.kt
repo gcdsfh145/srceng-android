@@ -6,7 +6,9 @@ import android.os.Environment
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -71,6 +73,7 @@ class DirchActivity : ComponentActivity() {
         setContent {
             AppTheme(themeMode = themeMode) {
                 DirectoryScreen(
+                    themeMode = themeMode,
                     roots = storageRoots(),
                     onSelect = { path ->
                         preferences.edit().putString("gamepath", "$path/").apply()
@@ -101,6 +104,7 @@ private data class DirectoryEntry(val file: File, val isParent: Boolean = false)
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
 private fun DirectoryScreen(
+    themeMode: ThemeMode,
     roots: List<File>,
     onSelect: (String) -> Unit,
     onCancel: () -> Unit,
@@ -166,6 +170,14 @@ private fun DirectoryScreen(
             }
         }
     ) { innerPadding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .then(
+                    if (themeMode == ThemeMode.GLASS) Modifier.background(glassGradientBrush())
+                    else Modifier.background(MaterialTheme.colorScheme.background)
+                )
+        ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -255,6 +267,7 @@ private fun DirectoryScreen(
                     )
                 }
             }
+            }
         }
     }
 }
@@ -307,6 +320,6 @@ private fun DirectoryItem(
 @Composable
 private fun DirectoryPreview() {
     AppTheme {
-        DirectoryScreen(listOf(File("/sdcard")), {}, {})
+        DirectoryScreen(ThemeMode.DARK, listOf(File("/sdcard")), {}, {})
     }
 }
