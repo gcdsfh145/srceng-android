@@ -6,7 +6,7 @@ plugins {
 // CI populates lib/, while the local source-engine build exports Android
 // libraries one directory above this project. Prefer the packaged build output
 // when it exists and keep the fallback automatic for local APK builds.
-val nativeLibRoot = if (file("lib").isDirectory) "lib" else "../android_build/lib"
+val nativeLibRoot = if (file("lib").isDirectory) "lib" else "android_build/lib"
 
 android {
     namespace = "com.valvesoftware.source"
@@ -17,7 +17,7 @@ android {
         minSdk = 24
         // Match the original launcher so Android shows the legacy
         // WRITE_EXTERNAL_STORAGE runtime permission dialog.
-        targetSdk = 24
+        targetSdk = 36
         versionCode = 1
         versionName = "1.18"
     }
