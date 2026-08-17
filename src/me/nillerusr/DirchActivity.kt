@@ -6,20 +6,35 @@ import android.os.Environment
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -31,6 +46,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -85,7 +101,9 @@ private fun DirectoryScreen(
     onCancel: () -> Unit,
 ) {
     var currentPath by rememberSaveable { mutableStateOf<String?>(null) }
-    val entries = remember(currentPath, roots) {
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+
+    val entries = remember(currentPath, roots, searchQuery) {
         if (currentPath == null) {
             roots.map { DirectoryEntry(it) }
         } else {
@@ -96,6 +114,11 @@ private fun DirectoryScreen(
                     ?.filter { it.isDirectory && it.canRead() }
                     ?.sortedBy { it.name.lowercase(Locale.ROOT) }
                     ?.forEach { add(DirectoryEntry(it)) }
+            }
+        }.let { list ->
+            if (searchQuery.isBlank()) list
+            else list.filter { entry ->
+                entry.file.name.lowercase(Locale.ROOT).contains(searchQuery.lowercase(Locale.ROOT))
             }
         }
     }
@@ -129,54 +152,131 @@ private fun DirectoryScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .navigationBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 12.dp)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                shape = RoundedCornerShape(14.dp)
             ) {
                 Text("Use current directory")
             }
         }
     ) { innerPadding ->
-        LazyColumn(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
-            contentPadding = PaddingValues(vertical = 8.dp)
+                .padding(innerPadding)
         ) {
-            if (entries.isEmpty()) {
-                item {
-                    Text(
-                        "No readable directories found",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(24.dp)
-                    )
-                }
-            }
-            items(entries, key = { it.file.absolutePath }) { entry ->
-                ListItem(
-                    headlineContent = {
-                        Text(
-                            if (entry.isParent) ".." else entry.file.name.ifEmpty { entry.file.path },
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+            // Search bar
+            if (currentPath != null) {
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    placeholder = { Text("Filter directories…") },
+                    leadingIcon = { Text("🔍", style = MaterialTheme.typography.titleMedium) },
+                    trailingIcon = {
+                        if (searchQuery.isNotEmpty()) {
+                            IconButton(onClick = { searchQuery = "" }) {
+                                Text("✕", style = MaterialTheme.typography.titleMedium)
+                            }
+                        }
                     },
-                    supportingContent = {
-                        Text(entry.file.absolutePath, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    },
-                    leadingContent = { Text("📁", style = MaterialTheme.typography.titleLarge) },
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = MaterialTheme.colorScheme.primary,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outline
+                    ),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable {
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                )
+            }
+
+            // Directory count
+            if (currentPath != null) {
+                Text(
+                    text = "${entries.size} ${if (entries.size == 1) "directory" else "directories"}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
+                )
+            }
+
+            LazyColumn(
+                contentPadding = PaddingValues(vertical = 4.dp)
+            ) {
+                if (entries.isEmpty()) {
+                    item {
+                        Text(
+                            text = if (searchQuery.isBlank()) "No readable directories found"
+                                   else "No directories match \"$searchQuery\"",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(24.dp)
+                        )
+                    }
+                }
+                items(entries, key = { it.file.absolutePath }) { entry ->
+                    DirectoryItem(
+                        entry = entry,
+                        isSelected = entry.file.absolutePath == currentPath,
+                        onClick = {
                             currentPath = try {
                                 entry.file.canonicalPath
                             } catch (_: IOException) {
                                 entry.file.absolutePath
                             }
+                            searchQuery = ""
                         }
-                )
-                HorizontalDivider()
+                    )
+                    HorizontalDivider(
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                        modifier = Modifier.padding(start = 72.dp)
+                    )
+                }
             }
         }
     }
+}
+
+@Composable
+private fun DirectoryItem(
+    entry: DirectoryEntry,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+) {
+    val containerColor = if (isSelected)
+        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)
+    else
+        MaterialTheme.colorScheme.surface
+
+    ListItem(
+        headlineContent = {
+            Text(
+                text = if (entry.isParent) ".." else entry.file.name.ifEmpty { entry.file.path },
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                fontWeight = if (entry.isParent) FontWeight.Medium else FontWeight.Normal
+            )
+        },
+        supportingContent = {
+            Text(
+                entry.file.absolutePath,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        },
+        leadingContent = {
+            Text(
+                text = if (entry.isParent) "⬆️" else "📁",
+                style = MaterialTheme.typography.titleLarge
+            )
+        },
+        colors = ListItemDefaults.colors(containerColor = containerColor),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+    )
 }
 
 @Preview(showBackground = true)
