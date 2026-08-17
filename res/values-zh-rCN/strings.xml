@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="srceng_app_name">起源引擎</string>
+
     <string name="srceng_launcher_about">关于</string>
     <string name="srceng_launcher_about_text">"感谢nillerusr和jusic提供的端口
 起源源引擎的Valve
@@ -31,9 +33,50 @@ XMR(Monero):48iXvX61MU24m5VGc77rXQYKmoww3dZh6hn7mEwDaLVTfGhyBKq2teoPpeBq6xvqj4it
     <string name="srceng_launcher_screen_resolution">修改屏幕分辨率</string>
     <string name="srceng_dir_choice_btn">选择当前目录</string>
     <string name="srceng_update">更新可用！</string>
-    <string name="srceng_app_name">起源引擎</string>
+
     <string name="srceng_game_hl2">半条命2</string>
     <string name="srceng_game_hl2ep1">半条命2：第一章</string>
     <string name="srceng_game_hl2ep2">半条命2：第二章</string>
     <string name="srceng_game_portal">传送门</string>
+
+    <!-- New modern UI strings -->
+    <string name="srceng_tab_games">游戏</string>
+    <string name="srceng_tab_settings">设置</string>
+    <string name="srceng_tab_about">关于</string>
+    <string name="srceng_launch_engine_default">启动引擎（默认游戏）</string>
+    <string name="srceng_no_games_found">未找到游戏</string>
+    <string name="srceng_no_games_hint">设置正确的游戏资源路径以自动检测已安装的游戏</string>
+    <string name="srceng_game_library">游戏库</string>
+    <string name="srceng_change_path">更改路径</string>
+    <string name="srceng_not_found">未找到</string>
+    <string name="srceng_mod_label">模组</string>
+    <string name="srceng_section_launch">启动</string>
+    <string name="srceng_section_game_resources">游戏资源</string>
+    <string name="srceng_section_controls">控制</string>
+    <string name="srceng_section_display">显示</string>
+    <string name="srceng_browse">浏览目录</string>
+    <string name="srceng_touch_controls_desc">显示屏幕触控按钮</string>
+    <string name="srceng_immersive_mode_desc">隐藏导航栏和状态栏</string>
+    <string name="srceng_tip">提示：使用 -console 可显示引擎控制台。设置自动保存。</string>
+    <string name="srceng_version">版本</string>
+    <string name="srceng_engine_label">引擎</string>
+    <string name="srceng_credits">致谢</string>
+    <string name="srceng_credits_text">nillerusr &amp; jusic — Android 移植\nValve — Source Engine</string>
+    <string name="srceng_full_credits">完整致谢和捐赠信息</string>
+    <string name="srceng_perm_required">启动引擎需要存储和麦克风权限</string>
+    <string name="srceng_choose_directory">选择游戏目录</string>
+    <string name="srceng_current_path">当前：%s</string>
+    <string name="srceng_filter_dir">过滤目录…</string>
+    <string name="srceng_dir_count">%d 个目录</string>
+    <string name="srceng_dir_count_one">%d 个目录</string>
+    <string name="srceng_no_readable_dirs">未找到可读的目录</string>
+    <string name="srceng_no_match">没有匹配 \"%s\" 的目录</string>
+    <string name="srceng_use_current_dir">使用当前目录</string>
+    <string name="srceng_choose_location">选择存储位置</string>
+    <string name="srceng_cancel">取消</string>
+    <string name="srceng_launcher_subtitle">Android 启动器</string>
+    <string name="srceng_runtime_config">运行时配置</string>
+    <string name="srceng_config_hint">启动游戏前配置原生引擎参数</string>
+    <string name="srceng_min_sdk">最低SDK</string>
+    <string name="srceng_target_sdk">目标SDK</string>
 </resources>

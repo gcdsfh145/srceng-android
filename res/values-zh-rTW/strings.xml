@@ -29,4 +29,45 @@
     <string name="srceng_game_portal">傳送門</string>
 
     <string name="srceng_dir_choice_btn">設定當前目錄為遊戲資源路徑</string>
+
+    <!-- New modern UI strings -->
+    <string name="srceng_tab_games">遊戲</string>
+    <string name="srceng_tab_settings">設定</string>
+    <string name="srceng_tab_about">關於</string>
+    <string name="srceng_launch_engine_default">啟動引擎（預設遊戲）</string>
+    <string name="srceng_no_games_found">找不到遊戲</string>
+    <string name="srceng_no_games_hint">設定正確的遊戲資源路徑以自動偵測已安裝的遊戲</string>
+    <string name="srceng_game_library">遊戲庫</string>
+    <string name="srceng_change_path">變更路徑</string>
+    <string name="srceng_not_found">找不到</string>
+    <string name="srceng_mod_label">模組</string>
+    <string name="srceng_section_launch">啟動</string>
+    <string name="srceng_section_game_resources">遊戲資源</string>
+    <string name="srceng_section_controls">控制</string>
+    <string name="srceng_section_display">顯示</string>
+    <string name="srceng_browse">瀏覽目錄</string>
+    <string name="srceng_touch_controls_desc">顯示螢幕觸控按鈕</string>
+    <string name="srceng_immersive_mode_desc">隱藏導覽列和狀態列</string>
+    <string name="srceng_tip">提示：使用 -console 可顯示引擎控制台。設定會自動儲存。</string>
+    <string name="srceng_version">版本</string>
+    <string name="srceng_engine_label">引擎</string>
+    <string name="srceng_credits">致謝</string>
+    <string name="srceng_credits_text">nillerusr &amp; jusic — Android 移植\nValve — Source Engine</string>
+    <string name="srceng_full_credits">完整致謝與捐款資訊</string>
+    <string name="srceng_perm_required">啟動引擎需要儲存和麥克風權限</string>
+    <string name="srceng_choose_directory">選擇遊戲目錄</string>
+    <string name="srceng_current_path">目前：%s</string>
+    <string name="srceng_filter_dir">過濾目錄…</string>
+    <string name="srceng_dir_count">%d 個目錄</string>
+    <string name="srceng_dir_count_one">%d 個目錄</string>
+    <string name="srceng_no_readable_dirs">找不到可讀取的目錄</string>
+    <string name="srceng_no_match">沒有符合 \"%s\" 的目錄</string>
+    <string name="srceng_use_current_dir">使用目前目錄</string>
+    <string name="srceng_choose_location">選擇儲存位置</string>
+    <string name="srceng_cancel">取消</string>
+    <string name="srceng_launcher_subtitle">Android 啟動器</string>
+    <string name="srceng_runtime_config">執行時期設定</string>
+    <string name="srceng_config_hint">啟動遊戲前設定原生引擎參數</string>
+    <string name="srceng_min_sdk">最低SDK</string>
+    <string name="srceng_target_sdk">目標SDK</string>
 </resources>

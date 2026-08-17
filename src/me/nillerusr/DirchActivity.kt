@@ -6,18 +6,13 @@ import android.os.Environment
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -25,6 +20,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -48,10 +48,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.valvesoftware.source.R
 import java.io.File
 import java.io.IOException
 import java.util.Locale
@@ -128,9 +130,9 @@ private fun DirectoryScreen(
             TopAppBar(
                 title = {
                     Column {
-                        Text("Game directory", fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.srceng_launcher_set_game_path), fontWeight = FontWeight.Bold)
                         Text(
-                            currentPath ?: "Choose a storage location",
+                            currentPath ?: stringResource(R.string.srceng_choose_location),
                             style = MaterialTheme.typography.labelSmall,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -138,7 +140,9 @@ private fun DirectoryScreen(
                     }
                 },
                 navigationIcon = {
-                    TextButton(onClick = onCancel) { Text("Cancel") }
+                    TextButton(onClick = onCancel) {
+                        Text(stringResource(R.string.srceng_cancel))
+                    }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surfaceContainer
@@ -155,7 +159,7 @@ private fun DirectoryScreen(
                     .padding(horizontal = 16.dp, vertical = 12.dp),
                 shape = RoundedCornerShape(14.dp)
             ) {
-                Text("Use current directory")
+                Text(stringResource(R.string.srceng_use_current_dir))
             }
         }
     ) { innerPadding ->
@@ -169,12 +173,21 @@ private fun DirectoryScreen(
                 OutlinedTextField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
-                    placeholder = { Text("Filter directories…") },
-                    leadingIcon = { Text("🔍", style = MaterialTheme.typography.titleMedium) },
+                    placeholder = { Text(stringResource(R.string.srceng_filter_dir)) },
+                    leadingIcon = {
+                        Icon(
+                            Icons.Filled.Search,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    },
                     trailingIcon = {
                         if (searchQuery.isNotEmpty()) {
                             IconButton(onClick = { searchQuery = "" }) {
-                                Text("✕", style = MaterialTheme.typography.titleMedium)
+                                Icon(
+                                    Icons.Filled.Close,
+                                    contentDescription = stringResource(R.string.srceng_launcher_ok)
+                                )
                             }
                         }
                     },
@@ -192,8 +205,12 @@ private fun DirectoryScreen(
 
             // Directory count
             if (currentPath != null) {
+                val count = entries.size
                 Text(
-                    text = "${entries.size} ${if (entries.size == 1) "directory" else "directories"}",
+                    text = stringResource(
+                        if (count == 1) R.string.srceng_dir_count_one else R.string.srceng_dir_count,
+                        count
+                    ),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
@@ -206,8 +223,10 @@ private fun DirectoryScreen(
                 if (entries.isEmpty()) {
                     item {
                         Text(
-                            text = if (searchQuery.isBlank()) "No readable directories found"
-                                   else "No directories match \"$searchQuery\"",
+                            text = if (searchQuery.isBlank())
+                                stringResource(R.string.srceng_no_readable_dirs)
+                            else
+                                stringResource(R.string.srceng_no_match, searchQuery),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.padding(24.dp)
@@ -267,9 +286,11 @@ private fun DirectoryItem(
             )
         },
         leadingContent = {
-            Text(
-                text = if (entry.isParent) "⬆️" else "📁",
-                style = MaterialTheme.typography.titleLarge
+            Icon(
+                imageVector = if (entry.isParent) Icons.Filled.ArrowBack else Icons.Filled.Home,
+                contentDescription = null,
+                tint = if (entry.isParent) MaterialTheme.colorScheme.primary
+                       else MaterialTheme.colorScheme.onSurfaceVariant
             )
         },
         colors = ListItemDefaults.colors(containerColor = containerColor),

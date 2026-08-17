@@ -36,13 +36,19 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -52,7 +58,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -72,7 +77,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -80,13 +84,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.valvesoftware.source.R
 import org.libsdl.app.SDLActivity
 import java.io.File
 
@@ -102,10 +107,10 @@ data class GameInfo(
 
 // ── Navigation ──────────────────────────────────────────────────────
 
-private enum class Tab(val label: String, val icon: String) {
-    GAMES("Games", "🎮"),
-    SETTINGS("Settings", "⚙️"),
-    ABOUT("About", "ℹ️")
+private enum class Tab(val labelRes: Int, val icon: ImageVector) {
+    GAMES(R.string.srceng_tab_games, Icons.Filled.PlayArrow),
+    SETTINGS(R.string.srceng_tab_settings, Icons.Filled.Settings),
+    ABOUT(R.string.srceng_tab_about, Icons.Filled.Info)
 }
 
 // ── Activity ────────────────────────────────────────────────────────
@@ -247,14 +252,14 @@ class LauncherActivity : ComponentActivity() {
     // ── Game detection ──────────────────────────────────────────────
 
     private val knownGames = mapOf(
-        "hl2" to "Half-Life 2",
-        "hl2ep1" to "Half-Life 2: Episode One",
-        "hl2ep2" to "Half-Life 2: Episode Two",
-        "portal" to "Portal",
-        "hl1" to "Half-Life 1",
-        "cstrike" to "Counter-Strike: Source",
-        "dod" to "Day of Defeat: Source",
-        "tf2" to "Team Fortress 2",
+        "hl2" to R.string.srceng_game_hl2,
+        "hl2ep1" to R.string.srceng_game_hl2ep1,
+        "hl2ep2" to R.string.srceng_game_hl2ep2,
+        "portal" to R.string.srceng_game_portal,
+        "hl1" to R.string.srceng_game_hl2,
+        "cstrike" to R.string.srceng_game_hl2,
+        "dod" to R.string.srceng_game_hl2,
+        "tf2" to R.string.srceng_game_hl2,
     )
 
     private fun refreshGames() {
@@ -273,12 +278,12 @@ class LauncherActivity : ComponentActivity() {
             ?.forEach { dir ->
                 val hasGameInfo = File(dir, "gameinfo.txt").isFile
                 val dirName = dir.name
-                val known = knownGames[dirName.lowercase()]
+                val nameRes = knownGames[dirName.lowercase()]
 
-                if (known != null) {
+                if (nameRes != null) {
                     games.add(GameInfo(
                         id = dirName,
-                        name = known,
+                        name = getString(nameRes),
                         directory = dirName,
                         isInstalled = hasGameInfo,
                         isMod = false
@@ -294,7 +299,6 @@ class LauncherActivity : ComponentActivity() {
                 }
             }
 
-        // Sort: installed games first, then alphabetical
         return (games + mods).sortedWith(
             compareByDescending<GameInfo> { it.isInstalled }
                 .thenBy { it.name }
@@ -308,7 +312,7 @@ class LauncherActivity : ComponentActivity() {
             ensureStorageAccess()
             Toast.makeText(
                 this,
-                "Storage and microphone permissions are required before launching the engine",
+                getString(R.string.srceng_perm_required),
                 Toast.LENGTH_LONG
             ).show()
             return
@@ -401,7 +405,7 @@ class LauncherActivity : ComponentActivity() {
             if (grantResults.any { it != PackageManager.PERMISSION_GRANTED }) {
                 Toast.makeText(
                     this,
-                    com.valvesoftware.source.R.string.srceng_launcher_error_no_permission,
+                    R.string.srceng_launcher_error_no_permission,
                     Toast.LENGTH_LONG
                 ).show()
             } else {
@@ -429,7 +433,6 @@ class LauncherActivity : ComponentActivity() {
 
 @Composable
 fun AppTheme(content: @Composable () -> Unit) {
-    // Use dynamic colors on Android 12+ (Material You), fallback to dark orange
     val colorScheme = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         dynamicColorSchemeOrFallback(LocalContext.current)
     } else {
@@ -461,7 +464,6 @@ private fun srcEngDarkScheme() = darkColorScheme(
     outlineVariant = Color(0xFF2A2A35),
 )
 
-/** Safe wrapper around [dynamicDarkColorScheme] that falls back on failure. */
 @Composable
 private fun dynamicColorSchemeOrFallback(context: android.content.Context) = runCatching {
     dynamicDarkColorScheme(context)
@@ -499,9 +501,9 @@ private fun LauncherMainScreen(
             TopAppBar(
                 title = {
                     Column {
-                        Text("Source Engine", fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.srceng_app_name), fontWeight = FontWeight.Bold)
                         Text(
-                            "Android launcher",
+                            stringResource(R.string.srceng_launcher_subtitle),
                             style = MaterialTheme.typography.labelSmall
                         )
                     }
@@ -521,12 +523,9 @@ private fun LauncherMainScreen(
                         selected = selectedTab == tab,
                         onClick = { onTabSelected(tab) },
                         icon = {
-                            Text(
-                                tab.icon,
-                                fontSize = 20.sp
-                            )
+                            Icon(tab.icon, contentDescription = stringResource(tab.labelRes))
                         },
-                        label = { Text(tab.label) },
+                        label = { Text(stringResource(tab.labelRes)) },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = MaterialTheme.colorScheme.primary,
                             selectedTextColor = MaterialTheme.colorScheme.primary,
@@ -586,8 +585,6 @@ private fun GamesScreen(
     onLaunch: (String) -> Unit,
     onChooseDirectory: () -> Unit,
 ) {
-    val context = LocalContext.current
-
     LaunchedEffect(gamePath) {
         onRefresh()
     }
@@ -601,30 +598,34 @@ private fun GamesScreen(
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(
-                text = "📂",
-                fontSize = 64.sp
+            Icon(
+                imageVector = Icons.Filled.Home,
+                contentDescription = null,
+                modifier = Modifier.size(72.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
             )
             Spacer(Modifier.height(16.dp))
             Text(
-                text = "No games found",
+                text = stringResource(R.string.srceng_no_games_found),
                 style = MaterialTheme.typography.headlineSmall,
                 color = MaterialTheme.colorScheme.onSurface
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                text = "Set the correct game resources path\nto auto-detect installed games",
+                text = stringResource(R.string.srceng_no_games_hint),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
             )
             Spacer(Modifier.height(24.dp))
             FilledTonalButton(onClick = onChooseDirectory) {
-                Text("Choose game directory")
+                Icon(Icons.Filled.Home, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.srceng_choose_directory))
             }
             Spacer(Modifier.height(8.dp))
             Text(
-                text = "Current: $gamePath",
+                text = stringResource(R.string.srceng_current_path, gamePath),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -648,19 +649,19 @@ private fun GamesScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "Game Library",
+                text = stringResource(R.string.srceng_game_library),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold
             )
             TextButton(onClick = onChooseDirectory) {
-                Text("Change path", style = MaterialTheme.typography.labelMedium)
+                Text(stringResource(R.string.srceng_change_path))
             }
         }
 
         Spacer(Modifier.height(4.dp))
 
         Text(
-            text = gamePath,
+            text = stringResource(R.string.srceng_current_path, gamePath),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
@@ -669,7 +670,6 @@ private fun GamesScreen(
 
         Spacer(Modifier.height(12.dp))
 
-        // Game grid
         LazyVerticalGrid(
             columns = GridCells.Adaptive(minSize = 160.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -693,17 +693,6 @@ private fun GameCard(
     game: GameInfo,
     onLaunch: () -> Unit,
 ) {
-    val gameEmoji = when {
-        game.isMod -> "🔧"
-        game.id.contains("hl2", ignoreCase = true) -> "🔫"
-        game.id.contains("portal", ignoreCase = true) -> "🌀"
-        game.id.contains("hl1", ignoreCase = true) -> "🔦"
-        game.id.contains("cstrike", ignoreCase = true) -> "💣"
-        game.id.contains("tf2", ignoreCase = true) -> "🎖️"
-        game.id.contains("dod", ignoreCase = true) -> "🎯"
-        else -> "🎮"
-    }
-
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -722,24 +711,11 @@ private fun GameCard(
                 .padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Game icon area
-            Box(
-                modifier = Modifier
-                    .size(72.dp)
-                    .clip(CircleShape)
-                    .background(
-                        if (game.isInstalled)
-                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
-                        else
-                            MaterialTheme.colorScheme.surfaceVariant
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = gameEmoji,
-                    fontSize = 32.sp
-                )
-            }
+            // Game badge with initials
+            GameBadge(
+                name = game.name,
+                isInstalled = game.isInstalled
+            )
 
             Spacer(Modifier.height(12.dp))
 
@@ -760,7 +736,7 @@ private fun GameCard(
             if (game.isMod) {
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = "Mod",
+                    text = stringResource(R.string.srceng_mod_label),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.tertiary
                 )
@@ -768,7 +744,6 @@ private fun GameCard(
 
             Spacer(Modifier.height(12.dp))
 
-            // Action button
             Button(
                 onClick = onLaunch,
                 enabled = game.isInstalled,
@@ -779,12 +754,41 @@ private fun GameCard(
                     disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant
                 )
             ) {
+                Icon(
+                    Icons.Filled.PlayArrow,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(Modifier.width(6.dp))
                 Text(
-                    text = if (game.isInstalled) "Launch" else "Not found",
+                    text = if (game.isInstalled) stringResource(R.string.srceng_launcher_launch)
+                           else stringResource(R.string.srceng_not_found),
                     maxLines = 1
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun GameBadge(name: String, isInstalled: Boolean) {
+    val initials = name.split(" ").take(2).mapNotNull { it.firstOrNull()?.uppercase() }.joinToString("")
+    val color = if (isInstalled) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+
+    Box(
+        modifier = Modifier
+            .size(64.dp)
+            .clip(CircleShape)
+            .background(if (isInstalled) color.copy(alpha = 0.15f) else MaterialTheme.colorScheme.surfaceVariant),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = initials.ifEmpty { "?" },
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold,
+            color = color
+        )
     }
 }
 
@@ -816,7 +820,7 @@ private fun SettingsScreen(
     ) {
         // ── Launch section ──────────────────────────────────────────
         item {
-            SectionHeader("Launch")
+            SectionHeader(R.string.srceng_section_launch, Icons.Filled.PlayArrow)
         }
 
         item {
@@ -824,7 +828,7 @@ private fun SettingsScreen(
                 OutlinedTextField(
                     value = commandLine,
                     onValueChange = onCommandLineChange,
-                    label = { Text("Command-line arguments") },
+                    label = { Text(stringResource(R.string.srceng_launcher_command_args)) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text)
@@ -833,7 +837,7 @@ private fun SettingsScreen(
                 OutlinedTextField(
                     value = environment,
                     onValueChange = onEnvironmentChange,
-                    label = { Text("Environment variables") },
+                    label = { Text(stringResource(R.string.srceng_launcher_env)) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text)
@@ -843,14 +847,16 @@ private fun SettingsScreen(
                     onClick = onLaunch,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Launch engine (default game)")
+                    Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.srceng_launch_engine_default))
                 }
             }
         }
 
         // ── Game Resources section ──────────────────────────────────
         item {
-            SectionHeader("Game Resources")
+            SectionHeader(R.string.srceng_section_game_resources, Icons.Filled.Home)
         }
 
         item {
@@ -858,7 +864,7 @@ private fun SettingsScreen(
                 OutlinedTextField(
                     value = gamePath,
                     onValueChange = onGamePathChange,
-                    label = { Text("Path to game resources") },
+                    label = { Text(stringResource(R.string.srceng_launcher_game_path)) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text)
@@ -868,28 +874,30 @@ private fun SettingsScreen(
                     onClick = onChooseDirectory,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Browse directory")
+                    Icon(Icons.Filled.Home, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.srceng_browse))
                 }
             }
         }
 
         // ── Controls section ────────────────────────────────────────
         item {
-            SectionHeader("Controls")
+            SectionHeader(R.string.srceng_section_controls, Icons.Filled.Build)
         }
 
         item {
             SettingsCard {
                 SettingsSwitch(
-                    label = "Touch controls",
-                    description = "Show on-screen touch controls",
+                    label = stringResource(R.string.srceng_launcher_touch_controls),
+                    description = stringResource(R.string.srceng_touch_controls_desc),
                     checked = touchControls,
                     onCheckedChange = onTouchControlsChange
                 )
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 SettingsSwitch(
-                    label = "Volume buttons",
-                    description = "Volume up = L_TRIGGER, volume down = R_TRIGGER",
+                    label = stringResource(R.string.srceng_launcher_volume_buttons),
+                    description = stringResource(R.string.srceng_launcher_volume_buttons_desc),
                     checked = volumeButtons,
                     onCheckedChange = onVolumeButtonsChange
                 )
@@ -898,14 +906,14 @@ private fun SettingsScreen(
 
         // ── Display section ─────────────────────────────────────────
         item {
-            SectionHeader("Display")
+            SectionHeader(R.string.srceng_section_display, Icons.Filled.Star)
         }
 
         item {
             SettingsCard {
                 SettingsSwitch(
-                    label = "Immersive mode",
-                    description = "Hide navigation and status bars",
+                    label = stringResource(R.string.srceng_launcher_immersive_mode),
+                    description = stringResource(R.string.srceng_immersive_mode_desc),
                     checked = immersiveMode,
                     onCheckedChange = onImmersiveModeChange
                 )
@@ -921,7 +929,7 @@ private fun SettingsScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = "Tip: use -console for a visible engine console. Settings are saved automatically.",
+                    text = stringResource(R.string.srceng_tip),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier.padding(16.dp)
@@ -929,22 +937,30 @@ private fun SettingsScreen(
             }
         }
     }
-
-    // Bottom spacer for nav bar
-    Spacer(Modifier.height(80.dp))
 }
 
 // ── Settings widgets ────────────────────────────────────────────────
 
 @Composable
-private fun SectionHeader(title: String) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.SemiBold,
-        color = MaterialTheme.colorScheme.primary,
+private fun SectionHeader(titleRes: Int, icon: ImageVector) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
-    )
+    ) {
+        Icon(
+            icon,
+            contentDescription = null,
+            modifier = Modifier.size(20.dp),
+            tint = MaterialTheme.colorScheme.primary
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(
+            text = stringResource(titleRes),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.primary
+        )
+    }
 }
 
 @Composable
@@ -1015,15 +1031,17 @@ private fun AboutPage(
     ) {
         Spacer(Modifier.height(24.dp))
 
-        Text(
-            text = "⚡",
-            fontSize = 64.sp
+        Icon(
+            imageVector = Icons.Filled.Star,
+            contentDescription = null,
+            modifier = Modifier.size(64.dp),
+            tint = MaterialTheme.colorScheme.primary
         )
 
         Spacer(Modifier.height(16.dp))
 
         Text(
-            text = "Source Engine",
+            text = stringResource(R.string.srceng_app_name),
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.primary
@@ -1032,7 +1050,7 @@ private fun AboutPage(
         Spacer(Modifier.height(8.dp))
 
         Text(
-            text = "Android Launcher",
+            text = stringResource(R.string.srceng_launcher_subtitle),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -1047,26 +1065,29 @@ private fun AboutPage(
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(20.dp)) {
-                AboutRow("Version", "1.18")
+                AboutRow(
+                    stringResource(R.string.srceng_version),
+                    "1.18"
+                )
                 HorizontalDivider(
                     modifier = Modifier.padding(vertical = 12.dp),
                     color = MaterialTheme.colorScheme.outlineVariant
                 )
-                AboutRow("minSdk", "24")
-                AboutRow("targetSdk", "36")
+                AboutRow(
+                    stringResource(R.string.srceng_engine_label),
+                    "Source Engine + SDL2"
+                )
                 HorizontalDivider(
                     modifier = Modifier.padding(vertical = 12.dp),
                     color = MaterialTheme.colorScheme.outlineVariant
                 )
-                Text(
-                    text = "Engine",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                AboutRow(
+                    stringResource(R.string.srceng_min_sdk),
+                    "24"
                 )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = "Source Engine (Valve) + SDL2",
-                    style = MaterialTheme.typography.bodyMedium
+                AboutRow(
+                    stringResource(R.string.srceng_target_sdk),
+                    "36"
                 )
             }
         }
@@ -1082,13 +1103,13 @@ private fun AboutPage(
         ) {
             Column(modifier = Modifier.padding(20.dp)) {
                 Text(
-                    text = "Credits",
+                    text = stringResource(R.string.srceng_credits),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    text = "nillerusr & jusic — Android port\nValve — Source Engine\n\nNot for commercial use!",
+                    text = stringResource(R.string.srceng_credits_text),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     lineHeight = 22.sp
@@ -1099,7 +1120,7 @@ private fun AboutPage(
         Spacer(Modifier.height(12.dp))
 
         TextButton(onClick = onAbout) {
-            Text("Full credits & donation info")
+            Text(stringResource(R.string.srceng_full_credits))
         }
     }
 }
@@ -1130,17 +1151,17 @@ private fun AboutDialog(onDismissAbout: () -> Unit) {
     val context = LocalContext.current
     AlertDialog(
         onDismissRequest = onDismissAbout,
-        title = { Text("About Source Engine") },
+        title = { Text(stringResource(R.string.srceng_launcher_about)) },
         text = {
             androidx.compose.foundation.text.selection.SelectionContainer {
                 Text(
-                    context.getString(com.valvesoftware.source.R.string.srceng_launcher_about_text)
+                    context.getString(R.string.srceng_launcher_about_text)
                 )
             }
         },
         confirmButton = {
             TextButton(onClick = onDismissAbout) {
-                Text("OK")
+                Text(stringResource(R.string.srceng_launcher_ok))
             }
         }
     )
