@@ -152,6 +152,7 @@ class LauncherActivity : ComponentActivity() {
     private var touchControls by mutableStateOf(true)
     private var immersiveMode by mutableStateOf(true)
     private var volumeButtons by mutableStateOf(false)
+    private var themeMode by mutableStateOf(ThemeMode.DARK)
 
     private val directoryPicker = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -171,7 +172,7 @@ class LauncherActivity : ComponentActivity() {
 
         enableEdgeToEdge()
         setContent {
-            AppTheme {
+            AppTheme(themeMode = themeMode) {
                 LauncherMainScreen(
                     selectedTab = selectedTab,
                     games = detectedGames,
@@ -181,6 +182,7 @@ class LauncherActivity : ComponentActivity() {
                     touchControls = touchControls,
                     immersiveMode = immersiveMode,
                     volumeButtons = volumeButtons,
+                    themeMode = themeMode,
                     showAbout = showAbout,
                     onTabSelected = { selectedTab = it },
                     onCommandLineChange = { commandLine = it },
@@ -189,6 +191,7 @@ class LauncherActivity : ComponentActivity() {
                     onTouchControlsChange = { touchControls = it },
                     onImmersiveModeChange = { immersiveMode = it },
                     onVolumeButtonsChange = { volumeButtons = it },
+                    onThemeModeChange = { themeMode = it },
                     onChooseDirectory = {
                         directoryPicker.launch(Intent(this, DirchActivity::class.java))
                     },
@@ -235,6 +238,9 @@ class LauncherActivity : ComponentActivity() {
         touchControls = preferences.getBoolean("touch_controls", true)
         immersiveMode = preferences.getBoolean("immersive_mode", true)
         volumeButtons = preferences.getBoolean("volume_buttons", false)
+        themeMode = try {
+            ThemeMode.valueOf(preferences.getString("theme_mode", ThemeMode.DARK.name) ?: ThemeMode.DARK.name)
+        } catch (_: Exception) { ThemeMode.DARK }
     }
 
     private fun saveSettings() {
@@ -246,6 +252,7 @@ class LauncherActivity : ComponentActivity() {
             .putBoolean("touch_controls", touchControls)
             .putBoolean("immersive_mode", immersiveMode)
             .putBoolean("volume_buttons", volumeButtons)
+            .putString("theme_mode", themeMode.name)
             .apply()
     }
 
@@ -429,14 +436,19 @@ class LauncherActivity : ComponentActivity() {
 //  COMPOSABLES
 // ══════════════════════════════════════════════════════════════════════
 
-// ── Theme ───────────────────────────────────────────────────────────
+// ── Theme ──────────────────────────────────────────────────────────
+
+enum class ThemeMode { DARK, GLASS }
 
 @Composable
-fun AppTheme(content: @Composable () -> Unit) {
-    val colorScheme = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        dynamicColorSchemeOrFallback(LocalContext.current)
-    } else {
-        srcEngDarkScheme()
+fun AppTheme(themeMode: ThemeMode = ThemeMode.DARK, content: @Composable () -> Unit) {
+    val colorScheme = when (themeMode) {
+        ThemeMode.DARK -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            dynamicColorSchemeOrFallback(LocalContext.current)
+        } else {
+            srcEngDarkScheme()
+        }
+        ThemeMode.GLASS -> glassColorScheme()
     }
 
     MaterialTheme(
@@ -469,6 +481,29 @@ private fun dynamicColorSchemeOrFallback(context: android.content.Context) = run
     dynamicDarkColorScheme(context)
 }.getOrElse { srcEngDarkScheme() }
 
+// ── Glassmorphism / Liquid Glass theme ──────────────────────────────
+
+private fun glassColorScheme() = darkColorScheme(
+    primary = Color(0xFF007AFF),
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFF007AFF).copy(alpha = 0.15f),
+    onPrimaryContainer = Color(0xFF007AFF),
+    secondary = Color(0xFF5AC8FA),
+    tertiary = Color(0xFF34C759),
+    background = Color(0xFFF2F2F7),
+    surface = Color.White.copy(alpha = 0.70f),
+    surfaceVariant = Color.White.copy(alpha = 0.50f),
+    surfaceContainer = Color.White.copy(alpha = 0.65f),
+    surfaceContainerLow = Color.White.copy(alpha = 0.55f),
+    surfaceContainerHigh = Color.White.copy(alpha = 0.80f),
+    onSurface = Color(0xFF1C1C1E),
+    onSurfaceVariant = Color(0xFF636366),
+    outline = Color(0xFFC6C6C8).copy(alpha = 0.6f),
+    outlineVariant = Color(0xFFE5E5EA),
+    inverseSurface = Color(0xFF2C2C2E),
+    inverseOnSurface = Color(0xFFF2F2F7),
+)
+
 // ── Main screen ─────────────────────────────────────────────────────
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -482,6 +517,7 @@ private fun LauncherMainScreen(
     touchControls: Boolean,
     immersiveMode: Boolean,
     volumeButtons: Boolean,
+    themeMode: ThemeMode,
     showAbout: Boolean,
     onTabSelected: (Tab) -> Unit,
     onCommandLineChange: (String) -> Unit,
@@ -490,6 +526,7 @@ private fun LauncherMainScreen(
     onTouchControlsChange: (Boolean) -> Unit,
     onImmersiveModeChange: (Boolean) -> Unit,
     onVolumeButtonsChange: (Boolean) -> Unit,
+    onThemeModeChange: (ThemeMode) -> Unit,
     onChooseDirectory: () -> Unit,
     onRefreshGames: () -> Unit,
     onLaunch: (String?) -> Unit,
@@ -563,6 +600,8 @@ private fun LauncherMainScreen(
                     onImmersiveModeChange = onImmersiveModeChange,
                     onVolumeButtonsChange = onVolumeButtonsChange,
                     onChooseDirectory = onChooseDirectory,
+                    onThemeModeChange = onThemeModeChange,
+                    themeMode = themeMode,
                     onLaunch = { onLaunch(null) }
                 )
                 Tab.ABOUT -> AboutPage(onAbout = onAbout, onDismissAbout = onDismissAbout)
@@ -802,12 +841,14 @@ private fun SettingsScreen(
     touchControls: Boolean,
     immersiveMode: Boolean,
     volumeButtons: Boolean,
+    themeMode: ThemeMode,
     onCommandLineChange: (String) -> Unit,
     onEnvironmentChange: (String) -> Unit,
     onGamePathChange: (String) -> Unit,
     onTouchControlsChange: (Boolean) -> Unit,
     onImmersiveModeChange: (Boolean) -> Unit,
     onVolumeButtonsChange: (Boolean) -> Unit,
+    onThemeModeChange: (ThemeMode) -> Unit,
     onChooseDirectory: () -> Unit,
     onLaunch: () -> Unit,
 ) {
@@ -920,6 +961,20 @@ private fun SettingsScreen(
             }
         }
 
+        // ── Theme section ────────────────────────────────────────────
+        item {
+            SectionHeader(R.string.srceng_section_theme, Icons.Filled.Star)
+        }
+
+        item {
+            SettingsCard {
+                ThemeSelector(
+                    currentTheme = themeMode,
+                    onThemeChange = onThemeModeChange
+                )
+            }
+        }
+
         // ── Tip section ─────────────────────────────────────────────
         item {
             Spacer(Modifier.height(4.dp))
@@ -1012,6 +1067,93 @@ private fun SettingsSwitch(
                 checkedTrackColor = MaterialTheme.colorScheme.primaryContainer
             )
         )
+    }
+}
+
+// ── Theme Selector ──────────────────────────────────────────────────
+
+@Composable
+private fun ThemeSelector(
+    currentTheme: ThemeMode,
+    onThemeChange: (ThemeMode) -> Unit,
+) {
+    Column {
+        ThemeOption(
+            title = stringResource(R.string.srceng_theme_dark),
+            description = stringResource(R.string.srceng_theme_dark_desc),
+            selected = currentTheme == ThemeMode.DARK,
+            onClick = { onThemeChange(ThemeMode.DARK) }
+        )
+        if (currentTheme == ThemeMode.GLASS) {
+            HorizontalDivider(
+                color = MaterialTheme.colorScheme.outlineVariant,
+                modifier = Modifier.padding(vertical = 4.dp)
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        ThemeOption(
+            title = stringResource(R.string.srceng_theme_glass),
+            description = stringResource(R.string.srceng_theme_glass_desc),
+            selected = currentTheme == ThemeMode.GLASS,
+            onClick = { onThemeChange(ThemeMode.GLASS) }
+        )
+    }
+}
+
+@Composable
+private fun ThemeOption(
+    title: String,
+    description: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val bgColor = if (selected)
+        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)
+    else
+        Color.Transparent
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(bgColor)
+            .clickable(onClick = onClick)
+            .padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        // Preview circle
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .background(
+                    if (selected) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.surfaceVariant
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            if (selected) {
+                Icon(
+                    Icons.Filled.Star,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Medium
+            )
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
     }
 }
 

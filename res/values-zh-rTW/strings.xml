@@ -70,4 +70,9 @@
     <string name="srceng_config_hint">啟動遊戲前設定原生引擎參數</string>
     <string name="srceng_min_sdk">最低SDK</string>
     <string name="srceng_target_sdk">目標SDK</string>
+    <string name="srceng_section_theme">主題</string>
+    <string name="srceng_theme_dark">暗色</string>
+    <string name="srceng_theme_glass">液態玻璃</string>
+    <string name="srceng_theme_dark_desc">暗色橙調 MD3 主題</string>
+    <string name="srceng_theme_glass_desc">iOS 風格毛玻璃主題</string>
 </resources>

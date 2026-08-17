@@ -79,4 +79,9 @@ XMR(Monero):48iXvX61MU24m5VGc77rXQYKmoww3dZh6hn7mEwDaLVTfGhyBKq2teoPpeBq6xvqj4it
     <string name="srceng_config_hint">启动游戏前配置原生引擎参数</string>
     <string name="srceng_min_sdk">最低SDK</string>
     <string name="srceng_target_sdk">目标SDK</string>
+    <string name="srceng_section_theme">主题</string>
+    <string name="srceng_theme_dark">暗色</string>
+    <string name="srceng_theme_glass">液态玻璃</string>
+    <string name="srceng_theme_dark_desc">暗色橙色调 MD3 主题</string>
+    <string name="srceng_theme_glass_desc">iOS 风格毛玻璃主题</string>
 </resources>

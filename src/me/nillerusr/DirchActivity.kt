@@ -65,8 +65,11 @@ class DirchActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         preferences = getSharedPreferences("mod", MODE_PRIVATE)
         enableEdgeToEdge()
+        val themeMode = try {
+            ThemeMode.valueOf(preferences.getString("theme_mode", ThemeMode.DARK.name) ?: ThemeMode.DARK.name)
+        } catch (_: Exception) { ThemeMode.DARK }
         setContent {
-            AppTheme {
+            AppTheme(themeMode = themeMode) {
                 DirectoryScreen(
                     roots = storageRoots(),
                     onSelect = { path ->

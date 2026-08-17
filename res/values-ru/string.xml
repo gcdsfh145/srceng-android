@@ -72,4 +72,9 @@
     <string name="srceng_config_hint">Настройте параметры движка перед запуском игры.</string>
     <string name="srceng_min_sdk">minSdk</string>
     <string name="srceng_target_sdk">targetSdk</string>
+    <string name="srceng_section_theme">Тема</string>
+    <string name="srceng_theme_dark">Тёмная</string>
+    <string name="srceng_theme_glass">Жидкое стекло</string>
+    <string name="srceng_theme_dark_desc">Тёмная оранжевая тема MD3</string>
+    <string name="srceng_theme_glass_desc">iOS-стиль матового стекла</string>
 </resources>
