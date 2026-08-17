@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>srceng-android Launcher Preview</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: #1a1a22;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 40px;
+  padding: 40px;
+  min-height: 100vh;
+  flex-wrap: wrap;
+}
+.phone {
+  width: 360px;
+  border-radius: 44px;
+  overflow: hidden;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  position: relative;
+}
+.phone-label {
+  text-align: center;
+  color: #b0b0b8;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 12px 0;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.dark-phone { background: #101014; }
+.dark-phone .topbar { background: #1D1D24; padding: 12px 16px; display: flex; flex-direction: column; }
+.dark-phone .topbar .title { color: #FFA726; font-size: 20px; font-weight: 700; }
+.dark-phone .topbar .subtitle { color: #B0B0B8; font-size: 12px; }
+.dark-phone .content { background: #101014; padding: 16px; min-height: 540px; }
+.dark-phone .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+.dark-phone .section-header h2 { color: #E8E8F0; font-size: 22px; font-weight: 700; }
+.dark-phone .section-header a { color: #FFA726; font-size: 12px; text-decoration: none; }
+.dark-phone .path { color: #B0B0B8; font-size: 11px; margin-bottom: 12px; }
+.dark-phone .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.dark-phone .card { background: #25252D; border-radius: 16px; padding: 16px; text-align: center; }
+.dark-phone .badge { width: 64px; height: 64px; border-radius: 32px; background: rgba(255,167,38,0.15); margin: 0 auto 12px; display: flex; align-items: center; justify-content: center; }
+.dark-phone .badge span { color: #FFA726; font-size: 24px; font-weight: 700; }
+.dark-phone .card h3 { color: #E8E8F0; font-size: 14px; font-weight: 600; margin-bottom: 12px; }
+.dark-phone .btn { background: #FFA726; border-radius: 12px; padding: 8px; }
+.dark-phone .btn span { color: #271900; font-size: 13px; font-weight: 600; }
+.dark-phone .bottombar { background: #1D1D24; padding: 8px 16px; display: flex; justify-content: space-around; }
+.dark-phone .tab { text-align: center; padding: 8px; }
+.dark-phone .tab.active .tab-icon { background: rgba(255,167,38,0.4); }
+.dark-phone .tab-icon { width: 24px; height: 24px; border-radius: 12px; background: #3A3A45; margin: 0 auto 4px; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #B0B0B8; }
+.dark-phone .tab.active .tab-icon { color: #FFA726; }
+.dark-phone .tab.active .tab-label { color: #FFA726; }
+.dark-phone .tab-label { color: #B0B0B8; font-size: 11px; }
+.glass-phone { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); position: relative; }
+.glass-phone::before { content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: linear-gradient(135deg, rgba(102,126,234,0.8) 0%, rgba(118,75,162,0.8) 100%); z-index: 0; }
+.glass-phone .topbar { background: rgba(255,255,255,0.25); backdrop-filter: blur(20px); padding: 12px 16px; display: flex; flex-direction: column; position: relative; z-index: 1; border-bottom: 0.5px solid rgba(255,255,255,0.3); }
+.glass-phone .topbar .title { color: #1C1C1E; font-size: 20px; font-weight: 700; }
+.glass-phone .topbar .subtitle { color: #636366; font-size: 12px; }
+.glass-phone .content { padding: 16px; min-height: 540px; position: relative; z-index: 1; }
+.glass-phone .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+.glass-phone .section-header h2 { color: #1C1C1E; font-size: 22px; font-weight: 700; }
+.glass-phone .section-header a { color: #007AFF; font-size: 12px; text-decoration: none; }
+.glass-phone .path { color: #636366; font-size: 11px; margin-bottom: 12px; }
+.glass-phone .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.glass-phone .card { background: rgba(255,255,255,0.6); backdrop-filter: blur(20px); border-radius: 16px; padding: 16px; text-align: center; border: 0.5px solid rgba(255,255,255,0.8); box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+.glass-phone .badge { width: 64px; height: 64px; border-radius: 32px; background: rgba(0,122,255,0.15); margin: 0 auto 12px; display: flex; align-items: center; justify-content: center; }
+.glass-phone .badge span { color: #007AFF; font-size: 24px; font-weight: 700; }
+.glass-phone .card h3 { color: #1C1C1E; font-size: 14px; font-weight: 600; margin-bottom: 12px; }
+.glass-phone .btn { background: #007AFF; border-radius: 12px; padding: 8px; }
+.glass-phone .btn span { color: #fff; font-size: 13px; font-weight: 600; }
+.glass-phone .bottombar { background: rgba(255,255,255,0.25); backdrop-filter: blur(20px); padding: 8px 16px; display: flex; justify-content: space-around; position: relative; z-index: 1; border-top: 0.5px solid rgba(255,255,255,0.3); }
+.glass-phone .tab { text-align: center; padding: 8px; }
+.glass-phone .tab.active .tab-icon { background: rgba(0,122,255,0.3); }
+.glass-phone .tab-icon { width: 24px; height: 24px; border-radius: 12px; background: rgba(255,255,255,0.5); margin: 0 auto 4px; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #636366; }
+.glass-phone .tab.active .tab-icon { color: #007AFF; }
+.glass-phone .tab.active .tab-label { color: #007AFF; }
+.glass-phone .tab-label { color: #636366; font-size: 11px; }
+</style>
+</head>
+<body>
+<div>
+  <div class="phone-label">DARK THEME</div>
+  <div class="phone dark-phone">
+    <div class="topbar"><div class="title">Source Engine</div><div class="subtitle">Android launcher</div></div>
+    <div class="content">
+      <div class="section-header"><h2>Game Library</h2><a href="#">Change path</a></div>
+      <div class="path">Current: /sdcard/srceng</div>
+      <div class="grid">
+        <div class="card"><div class="badge"><span>HL2</span></div><h3>Half-Life 2</h3><div class="btn"><span>Launch</span></div></div>
+        <div class="card"><div class="badge"><span>PTL</span></div><h3>Portal</h3><div class="btn"><span>Launch</span></div></div>
+        <div class="card" style="opacity:0.5"><div class="badge" style="background:#1E1E26"><span style="color:#636366">EP1</span></div><h3 style="color:#636366">HL2: Episode One</h3><div class="btn" style="background:#2A2A35"><span style="color:#636366">Not found</span></div></div>
+        <div class="card" style="opacity:0.5"><div class="badge" style="background:#1E1E26"><span style="color:#636366">EP2</span></div><h3 style="color:#636366">HL2: Episode Two</h3><div class="btn" style="background:#2A2A35"><span style="color:#636366">Not found</span></div></div>
+      </div>
+    </div>
+    <div class="bottombar"><div class="tab active"><div class="tab-icon">&#9654;</div><div class="tab-label">Games</div></div><div class="tab"><div class="tab-icon">&#9881;</div><div class="tab-label">Settings</div></div><div class="tab"><div class="tab-icon">i</div><div class="tab-label">About</div></div></div>
+  </div>
+</div>
+<div>
+  <div class="phone-label">LIQUID GLASS THEME</div>
+  <div class="phone glass-phone">
+    <div class="topbar"><div class="title">Source Engine</div><div class="subtitle">Android launcher</div></div>
+    <div class="content">
+      <div class="section-header"><h2>Game Library</h2><a href="#">Change path</a></div>
+      <div class="path">Current: /sdcard/srceng</div>
+      <div class="grid">
+        <div class="card"><div class="badge"><span>HL2</span></div><h3>Half-Life 2</h3><div class="btn"><span>Launch</span></div></div>
+        <div class="card"><div class="badge"><span>PTL</span></div><h3>Portal</h3><div class="btn"><span>Launch</span></div></div>
+        <div class="card" style="opacity:0.5"><div class="badge" style="background:rgba(0,0,0,0.08)"><span style="color:#999">EP1</span></div><h3 style="color:#999">HL2: Episode One</h3><div class="btn" style="background:#C7C7CC"><span style="color:#fff">Not found</span></div></div>
+        <div class="card" style="opacity:0.5"><div class="badge" style="background:rgba(0,0,0,0.08)"><span style="color:#999">EP2</span></div><h3 style="color:#999">HL2: Episode Two</h3><div class="btn" style="background:#C7C7CC"><span style="color:#fff">Not found</span></div></div>
+      </div>
+    </div>
+    <div class="bottombar"><div class="tab active"><div class="tab-icon">&#9654;</div><div class="tab-label">Games</div></div><div class="tab"><div class="tab-icon">&#9881;</div><div class="tab-label">Settings</div></div><div class="tab"><div class="tab-icon">i</div><div class="tab-label">About</div></div></div>
+  </div>
+</div>
+</body>
+</html>
