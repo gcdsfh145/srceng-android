@@ -26,6 +26,7 @@ import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Environment;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Message;
@@ -212,6 +213,35 @@ public class SDLActivity extends Activity implements View.OnSystemUiVisibilityCh
 
 	final static int REQUEST_PERMISSIONS = 42;
 
+	// Storage model that matches the launcher:
+	//   * Android 7–10 (API 24–29): WRITE_EXTERNAL_STORAGE runtime permission.
+	//   * Android 11+  (API 30+)  : WRITE_EXTERNAL_STORAGE is a no-op and always
+	//                              reports "denied"; real access is granted via
+	//                              MANAGE_EXTERNAL_STORAGE ("All files access").
+	private boolean hasStorageAccess() {
+		if( Build.VERSION.SDK_INT >= Build.VERSION_CODES.R )
+			return Environment.isExternalStorageManager();
+		if( Build.VERSION.SDK_INT >= Build.VERSION_CODES.M )
+			return checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED;
+		return true;
+	}
+
+	private String[] missingRuntimePermissions() {
+		List<String> missing = new ArrayList<String>();
+		if( Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ) {
+			if( checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED )
+				missing.add(Manifest.permission.RECORD_AUDIO);
+			// Only request the legacy storage permission before Android 11.
+			if( Build.VERSION.SDK_INT < Build.VERSION_CODES.R &&
+			    checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED )
+				missing.add(Manifest.permission.WRITE_EXTERNAL_STORAGE);
+			if( Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+			    checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED )
+				missing.add(Manifest.permission.POST_NOTIFICATIONS);
+		}
+		return missing.toArray(new String[missing.size()]);
+	}
+
 	public void applyPermissions( final String permissions[], final int code ) {
 		List<String> requestPermissions = new ArrayList<String>();
 		for( int i = 0; i < permissions.length; i++ ) {
@@ -228,13 +258,14 @@ public class SDLActivity extends Activity implements View.OnSystemUiVisibilityCh
 	}
 
 	public void onRequestPermissionsResult( int requestCode,  String[] permissions,  int[] grantResults ) {
+		super.onRequestPermissionsResult( requestCode, permissions, grantResults );
 		if( requestCode == REQUEST_PERMISSIONS ) {
-			for( int grantResult : grantResults ) {
-				if( grantResult == PackageManager.PERMISSION_DENIED ) {
-					Toast.makeText( this, R.string.srceng_launcher_error_no_permission, Toast.LENGTH_LONG ).show();
-					finish();
-					return;
-				}
+			// Audio / notification denials are non-fatal. Only the legacy storage
+			// permission (Android 10 and older) actually gates the engine.
+			if( Build.VERSION.SDK_INT < Build.VERSION_CODES.R && !hasStorageAccess() ) {
+				Toast.makeText( this, R.string.srceng_launcher_error_no_permission, Toast.LENGTH_LONG ).show();
+				finish();
+				return;
 			}
 			init();
 		}
@@ -396,12 +427,18 @@ public class SDLActivity extends Activity implements View.OnSystemUiVisibilityCh
 
         mIsInitCalled = false;
 
-        if( Build.VERSION.SDK_INT >= 23 )
-            applyPermissions( new String[] { Manifest.permission.WRITE_EXTERNAL_STORAGE, Manifest.permission.RECORD_AUDIO }, REQUEST_PERMISSIONS );
+        if( Build.VERSION.SDK_INT >= 23 ) {
+            String[] missing = missingRuntimePermissions();
+            if( missing.length > 0 ) {
+                // Ask for the genuinely required permissions and continue from
+                // onRequestPermissionsResult(). Storage itself is handled by the
+                // launcher ("All files access") on Android 11+.
+                requestPermissions( missing, REQUEST_PERMISSIONS );
+                return;
+            }
+        }
 
-        if( checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED && 
-            checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED )
-            init();
+        init();
     }
 
     protected void pauseNativeThread() {

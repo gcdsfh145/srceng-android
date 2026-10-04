@@ -147,6 +147,7 @@ class LauncherActivity : ComponentActivity() {
     private var selectedTab by mutableStateOf(Tab.GAMES)
     private var showAbout by mutableStateOf(false)
     private var storageSettingsRequested = false
+    private var permissionRequested = false
     private var detectedGames by mutableStateOf<List<GameInfo>>(emptyList())
 
     // Settings toggles
@@ -160,6 +161,14 @@ class LauncherActivity : ComponentActivity() {
     ) {
         gamePath = preferences.getString("gamepath", gamePath) ?: gamePath
         refreshGames()
+    }
+
+    private val runtimePermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { _ ->
+        // Audio and notifications are best-effort: a denial must never block
+        // launching or re-prompt. Only storage really matters.
+        maybeRequestStorageAccess()
     }
 
     // ── Lifecycle ───────────────────────────────────────────────────
@@ -205,23 +214,25 @@ class LauncherActivity : ComponentActivity() {
                 )
             }
         }
-
-        ensureStorageAccess()
     }
 
     override fun onResume() {
         super.onResume()
         refreshGames()
-        if (!hasLegacyStorageAccess()) return
-        if (!hasModernStorageAccess()) {
-            if (storageSettingsRequested) {
-                storageSettingsRequested = false
-            } else {
-                requestModernStorageAccess()
-            }
-            return
+
+        // Returning from the "All files access" settings screen: clear the
+        // one-shot flag once access has actually been granted.
+        if (storageSettingsRequested && hasStorageAccess()) {
+            storageSettingsRequested = false
         }
-        requestNotificationPermission()
+
+        if (hasAllRequiredPermissions()) return
+
+        // Ask at most once per process so we never spam the user with dialogs.
+        if (!permissionRequested) {
+            permissionRequested = true
+            requestMissingPermissions()
+        }
     }
 
     override fun onPause() {
@@ -316,8 +327,9 @@ class LauncherActivity : ComponentActivity() {
     // ── Launch ──────────────────────────────────────────────────────
 
     private fun startSourceWithGame(gameDir: String?) {
-        if (!hasStorageAccess() || !hasRuntimePermissions()) {
-            ensureStorageAccess()
+        if (!hasAllRequiredPermissions()) {
+            permissionRequested = false
+            requestMissingPermissions()
             Toast.makeText(
                 this,
                 getString(R.string.srceng_perm_required),
@@ -337,87 +349,92 @@ class LauncherActivity : ComponentActivity() {
 
     // ── Permissions (unchanged from original) ───────────────────────
 
-    private fun hasLegacyStorageAccess(): Boolean {
-        return Build.VERSION.SDK_INT < Build.VERSION_CODES.M ||
-            checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED
-    }
+    // ── Storage model across the supported Android versions ─────────
+    //
+    //   * Android 7–9  (API 24–28): WRITE_EXTERNAL_STORAGE runtime permission.
+    //   * Android 10   (API 29)   : same, plus requestLegacyExternalStorage.
+    //   * Android 11+  (API 30+)  : WRITE_EXTERNAL_STORAGE is a no-op and can
+    //                               report "denied" even after being granted.
+    //                               Real file access comes from
+    //                               MANAGE_EXTERNAL_STORAGE ("All files access").
+    //   * Android 13+  (API 33+)  : READ/WRITE_EXTERNAL_STORAGE are ignored
+    //                               entirely; RECORD_AUDIO and
+    //                               POST_NOTIFICATIONS are runtime permissions.
+    //
+    // The engine reads arbitrary files below /storage/emulated/0/srceng, which
+    // only "All files access" can grant on API 30+.
 
-    private fun hasModernStorageAccess(): Boolean {
-        return Build.VERSION.SDK_INT < Build.VERSION_CODES.R || Environment.isExternalStorageManager()
-    }
-
+    /** True when the app can read/write the shared external storage the game needs. */
     private fun hasStorageAccess(): Boolean {
-        return hasLegacyStorageAccess() && hasModernStorageAccess()
-    }
-
-    private fun hasRuntimePermissions(): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return true
-        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            return false
-        }
-        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.R ||
-            checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED
-    }
-
-    private fun ensureStorageAccess() {
-        if (!hasLegacyStorageAccess()) {
-            requestRuntimePermissions()
-        } else if (!hasModernStorageAccess()) {
-            requestModernStorageAccess()
+        return when {
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.R ->
+                Environment.isExternalStorageManager()
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ->
+                checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED
+            else -> true
         }
     }
 
-    private fun requestModernStorageAccess() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || storageSettingsRequested) return
-        storageSettingsRequested = true
+    /**
+     * Runtime permissions that still need to be granted for this SDK level.
+     * Storage itself is intentionally excluded on API 30+ because the platform
+     * no longer honours WRITE_EXTERNAL_STORAGE there.
+     */
+    private fun missingRuntimePermissions(): MutableList<String> {
+        val missing = mutableListOf<String>()
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M &&
+            checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            missing.add(Manifest.permission.RECORD_AUDIO)
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            missing.add(Manifest.permission.POST_NOTIFICATIONS)
+        }
+
+        // Legacy storage permission is only relevant before Android 11.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M &&
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.R &&
+            checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+            missing.add(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+        }
+
+        return missing
+    }
+
+    // Storage is the only permission that actually gates launching. Audio and
+    // notifications are requested best-effort and never block.
+    private fun hasAllRequiredPermissions(): Boolean = hasStorageAccess()
+
+    private fun requestMissingPermissions() {
+        val missing = missingRuntimePermissions()
+        if (missing.isNotEmpty()) {
+            runtimePermissionLauncher.launch(missing.toTypedArray())
+            return
+        }
+        maybeRequestStorageAccess()
+    }
+
+    private fun maybeRequestStorageAccess() {
+        if (hasStorageAccess()) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && !storageSettingsRequested) {
+            storageSettingsRequested = true
+            openAllFilesAccessSettings()
+        }
+        // On API < 30 the legacy permission is part of missingRuntimePermissions().
+    }
+
+    private fun openAllFilesAccessSettings() {
         try {
             startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION).apply {
                 data = Uri.parse("package:$packageName")
             })
         } catch (_: Exception) {
-            startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
-        }
-    }
-
-    private fun requestRuntimePermissions() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return
-        val permissions = buildList {
-            if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-                add(Manifest.permission.RECORD_AUDIO)
-            }
-            if (checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
-                add(Manifest.permission.WRITE_EXTERNAL_STORAGE)
-            }
-        }
-        if (permissions.isNotEmpty()) requestPermissions(permissions.toTypedArray(), REQUEST_PERMISSIONS)
-    }
-
-    private fun requestNotificationPermission() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) {
-            requestPermissions(
-                arrayOf(Manifest.permission.POST_NOTIFICATIONS),
-                REQUEST_NOTIFICATION_PERMISSION
-            )
-        }
-    }
-
-    override fun onRequestPermissionsResult(
-        requestCode: Int,
-        permissions: Array<String>,
-        grantResults: IntArray
-    ) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == REQUEST_PERMISSIONS) {
-            if (grantResults.any { it != PackageManager.PERMISSION_GRANTED }) {
-                Toast.makeText(
-                    this,
-                    R.string.srceng_launcher_error_no_permission,
-                    Toast.LENGTH_LONG
-                ).show()
-            } else {
-                ensureStorageAccess()
+            try {
+                startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
+            } catch (_: Exception) {
+                // Some OEM builds don't expose either intent; nothing else to do.
             }
         }
     }
@@ -1236,7 +1253,7 @@ private fun AboutPage(
             Column(modifier = Modifier.padding(20.dp)) {
                 AboutRow(
                     stringResource(R.string.srceng_version),
-                    "1.18"
+                    "1.19"
                 )
                 HorizontalDivider(
                     modifier = Modifier.padding(vertical = 12.dp),
