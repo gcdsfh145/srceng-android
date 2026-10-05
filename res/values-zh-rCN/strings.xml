@@ -41,8 +41,17 @@ XMR(Monero):48iXvX61MU24m5VGc77rXQYKmoww3dZh6hn7mEwDaLVTfGhyBKq2teoPpeBq6xvqj4it
 
     <!-- New modern UI strings -->
     <string name="srceng_tab_games">游戏</string>
+    <string name="srceng_tab_campaign">战役</string>
     <string name="srceng_tab_settings">设置</string>
     <string name="srceng_tab_about">关于</string>
+    <string name="srceng_campaign_title">战役与自定义地图</string>
+    <string name="srceng_campaign_hint">这里显示的是各游戏 maps 目录下的 .bsp 地图文件，点一下即可直接进图（无需输入指令）。</string>
+    <string name="srceng_no_maps_found">未找到自定义地图</string>
+    <string name="srceng_no_maps_hint">把 .bsp 地图放进对应游戏的 maps 目录（如 srceng/hl2/maps）后，重新打开此页。</string>
+    <string name="srceng_play_map">开始</string>
+    <string name="srceng_start_game">开始游戏</string>
+    <string name="srceng_maps_count">%d 张地图</string>
+    <string name="srceng_maps_count_one">%d 张地图</string>
     <string name="srceng_launch_engine_default">启动引擎（默认游戏）</string>
     <string name="srceng_no_games_found">未找到游戏</string>
     <string name="srceng_no_games_hint">设置正确的游戏资源路径以自动检测已安装的游戏</string>

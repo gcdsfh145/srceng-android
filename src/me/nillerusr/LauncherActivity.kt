@@ -106,10 +106,18 @@ data class GameInfo(
     val isMod: Boolean
 )
 
+data class MapInfo(
+    val name: String,
+    val gameDir: String,
+    val gameName: String,
+    val path: String
+)
+
 // ── Navigation ──────────────────────────────────────────────────────
 
 private enum class Tab(val labelRes: Int, val icon: ImageVector) {
     GAMES(R.string.srceng_tab_games, Icons.Filled.PlayArrow),
+    CAMPAIGN(R.string.srceng_tab_campaign, Icons.Filled.Star),
     SETTINGS(R.string.srceng_tab_settings, Icons.Filled.Settings),
     ABOUT(R.string.srceng_tab_about, Icons.Filled.Info)
 }
@@ -149,6 +157,7 @@ class LauncherActivity : ComponentActivity() {
     private var storageSettingsRequested = false
     private var permissionRequested = false
     private var detectedGames by mutableStateOf<List<GameInfo>>(emptyList())
+    private var detectedMaps by mutableStateOf<List<MapInfo>>(emptyList())
 
     // Settings toggles
     private var touchControls by mutableStateOf(true)
@@ -186,6 +195,7 @@ class LauncherActivity : ComponentActivity() {
                 LauncherMainScreen(
                     selectedTab = selectedTab,
                     games = detectedGames,
+                    maps = detectedMaps,
                     commandLine = commandLine,
                     environment = environment,
                     gamePath = gamePath,
@@ -208,6 +218,9 @@ class LauncherActivity : ComponentActivity() {
                     onRefreshGames = ::refreshGames,
                     onLaunch = { gameDir ->
                         startSourceWithGame(gameDir)
+                    },
+                    onPlayMap = { map ->
+                        startSourceWithGame(map.gameDir, map.name)
                     },
                     onAbout = { showAbout = true },
                     onDismissAbout = { showAbout = false }
@@ -283,6 +296,39 @@ class LauncherActivity : ComponentActivity() {
 
     private fun refreshGames() {
         detectedGames = detectGames()
+        detectedMaps = detectMaps()
+    }
+
+    // Scans each installed game for loose custom maps (.bsp) so they can be
+    // launched directly with "+map <name>" without typing any command.
+    private fun detectMaps(): List<MapInfo> {
+        val result = mutableListOf<MapInfo>()
+
+        for (game in detectedGames) {
+            val root = File(gamePath, game.directory)
+            val mapDirs = listOf(
+                File(root, "maps"),
+                File(root, "download/maps"),
+                File(root, "custom/maps"),
+            )
+
+            for (dir in mapDirs) {
+                dir.listFiles { f: File -> f.isFile && f.extension.equals("bsp", ignoreCase = true) }
+                    ?.sortedBy { it.name.lowercase() }
+                    ?.forEach { f ->
+                        result.add(
+                            MapInfo(
+                                name = f.nameWithoutExtension,
+                                gameDir = game.directory,
+                                gameName = game.name,
+                                path = f.path
+                            )
+                        )
+                    }
+            }
+        }
+
+        return result.distinctBy { "${it.gameDir}/${it.name.lowercase()}" }
     }
 
     private fun detectGames(): List<GameInfo> {
@@ -326,7 +372,7 @@ class LauncherActivity : ComponentActivity() {
 
     // ── Launch ──────────────────────────────────────────────────────
 
-    private fun startSourceWithGame(gameDir: String?) {
+    private fun startSourceWithGame(gameDir: String?, map: String? = null) {
         if (!hasAllRequiredPermissions()) {
             permissionRequested = false
             requestMissingPermissions()
@@ -342,6 +388,9 @@ class LauncherActivity : ComponentActivity() {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             if (gameDir != null) {
                 putExtra("gamedir", gameDir)
+            }
+            if (!map.isNullOrEmpty()) {
+                putExtra("map", map)
             }
         }
         startActivity(intent)
@@ -544,6 +593,7 @@ internal fun glassGradientBrush() = Brush.verticalGradient(
 private fun LauncherMainScreen(
     selectedTab: Tab,
     games: List<GameInfo>,
+    maps: List<MapInfo>,
     commandLine: String,
     environment: String,
     gamePath: String,
@@ -563,6 +613,7 @@ private fun LauncherMainScreen(
     onChooseDirectory: () -> Unit,
     onRefreshGames: () -> Unit,
     onLaunch: (String?) -> Unit,
+    onPlayMap: (MapInfo) -> Unit,
     onAbout: () -> Unit,
     onDismissAbout: () -> Unit,
 ) {
@@ -627,6 +678,13 @@ private fun LauncherMainScreen(
                     gamePath = gamePath,
                     onRefresh = onRefreshGames,
                     onLaunch = { dir -> onLaunch(dir) },
+                    onChooseDirectory = onChooseDirectory
+                )
+                Tab.CAMPAIGN -> CampaignScreen(
+                    maps = maps,
+                    gamePath = gamePath,
+                    onRefresh = onRefreshGames,
+                    onPlayMap = onPlayMap,
                     onChooseDirectory = onChooseDirectory
                 )
                 Tab.SETTINGS -> SettingsScreen(
@@ -872,6 +930,172 @@ private fun GameBadge(name: String, isInstalled: Boolean) {
             fontWeight = FontWeight.Bold,
             color = color
         )
+    }
+}
+
+// ── Campaign / Custom Maps Tab ──────────────────────────────────────
+
+@Composable
+private fun CampaignScreen(
+    maps: List<MapInfo>,
+    gamePath: String,
+    onRefresh: () -> Unit,
+    onPlayMap: (MapInfo) -> Unit,
+    onChooseDirectory: () -> Unit,
+) {
+    LaunchedEffect(gamePath) { onRefresh() }
+
+    if (maps.isEmpty()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(32.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Star,
+                contentDescription = null,
+                modifier = Modifier.size(72.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+            )
+            Spacer(Modifier.height(16.dp))
+            Text(
+                text = stringResource(R.string.srceng_no_maps_found),
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = stringResource(R.string.srceng_no_maps_hint),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+            Spacer(Modifier.height(24.dp))
+            FilledTonalButton(onClick = onChooseDirectory) {
+                Icon(Icons.Filled.Home, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.srceng_choose_directory))
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = stringResource(R.string.srceng_current_path, gamePath),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+        return
+    }
+
+    LazyColumn(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        contentPadding = PaddingValues(bottom = 16.dp)
+    ) {
+        item {
+            Text(
+                text = stringResource(R.string.srceng_campaign_title),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold
+            )
+        }
+        item {
+            Text(
+                text = stringResource(R.string.srceng_campaign_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+
+        maps.groupBy { it.gameDir }.forEach { (gameDir, gameMaps) ->
+            item(key = "hdr_$gameDir") {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(top = 12.dp, bottom = 2.dp)
+                ) {
+                    Icon(
+                        Icons.Filled.PlayArrow,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = gameMaps.first().gameName,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+
+            gameMaps.forEach { map ->
+                item(key = "${map.gameDir}/${map.name}") {
+                    MapRow(map = map, onPlay = { onPlayMap(map) })
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MapRow(map: MapInfo, onPlay: () -> Unit) {
+    Card(
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+        ),
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onPlay)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                Icons.Filled.Star,
+                contentDescription = null,
+                modifier = Modifier.size(20.dp),
+                tint = MaterialTheme.colorScheme.primary
+            )
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = map.name,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = map.gameName,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            Button(
+                onClick = onPlay,
+                shape = RoundedCornerShape(10.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary
+                )
+            ) {
+                Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(R.string.srceng_play_map), maxLines = 1)
+            }
+        }
     }
 }
 

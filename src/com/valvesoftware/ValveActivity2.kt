@@ -69,10 +69,16 @@ object ValveActivity2 {
         val customVpk = intent.getStringExtra("vpk")
         val gameLibDir = intent.getStringExtra("gamelibdir")
 
+        val map = intent.getStringExtra("map")?.takeIf { it.isNotEmpty() }
+
         var argv = intent.getStringExtra("argv")
             ?.takeIf { it.isNotEmpty() }
             ?: prefs.getString("argv", "-console").orEmpty()
         argv = "-game $gameDir $argv"
+        // Loads a custom map straight away, no console command needed.
+        if (map != null) {
+            argv = "$argv +map $map"
+        }
 
         if (!gameLibDir.isNullOrEmpty()) setenv("APP_MOD_LIB", gameLibDir, 1)
 
