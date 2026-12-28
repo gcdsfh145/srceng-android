@@ -63,6 +63,11 @@ XMR(Monero):48iXvX61MU24m5VGc77rXQYKmoww3dZh6hn7mEwDaLVTfGhyBKq2teoPpeBq6xvqj4it
     <string name="srceng_section_game_resources">游戏资源</string>
     <string name="srceng_section_controls">控制</string>
     <string name="srceng_section_display">显示</string>
+    <string name="srceng_section_gpu">GPU 驱动</string>
+    <string name="srceng_gpu_driver_turnip">Turnip (Purple T27)</string>
+    <string name="srceng_gpu_driver_turnip_desc">开源 Adreno Vulkan 驱动,推荐 SDM765/Adreno 使用</string>
+    <string name="srceng_gpu_driver_system">系统 Vulkan</string>
+    <string name="srceng_gpu_driver_system_desc">使用设备固件自带的 Vulkan 驱动</string>
     <string name="srceng_browse">浏览目录</string>
     <string name="srceng_touch_controls_desc">显示屏幕触控按钮</string>
     <string name="srceng_immersive_mode_desc">隐藏导航栏和状态栏</string>

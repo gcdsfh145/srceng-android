@@ -60,6 +60,11 @@
     <string name="srceng_section_game_resources">Game Resources</string>
     <string name="srceng_section_controls">Controls</string>
     <string name="srceng_section_display">Display</string>
+    <string name="srceng_section_gpu">GPU Driver</string>
+    <string name="srceng_gpu_driver_turnip">Turnip (Purple T27)</string>
+    <string name="srceng_gpu_driver_turnip_desc">Open-source Adreno Vulkan driver. Recommended for SDM765/Adreno.</string>
+    <string name="srceng_gpu_driver_system">System Vulkan</string>
+    <string name="srceng_gpu_driver_system_desc">Use the Vulkan driver bundled with the device firmware.</string>
     <string name="srceng_browse">Browse directory</string>
     <string name="srceng_touch_controls_desc">Show on-screen touch controls</string>
     <string name="srceng_immersive_mode_desc">Hide navigation and status bars</string>

@@ -45,6 +45,11 @@
     <string name="srceng_section_game_resources">遊戲資源</string>
     <string name="srceng_section_controls">控制</string>
     <string name="srceng_section_display">顯示</string>
+    <string name="srceng_section_gpu">GPU 驅動</string>
+    <string name="srceng_gpu_driver_turnip">Turnip (Purple T27)</string>
+    <string name="srceng_gpu_driver_turnip_desc">開源 Adreno Vulkan 驅動,推薦 SDM765/Adreno 使用</string>
+    <string name="srceng_gpu_driver_system">系統 Vulkan</string>
+    <string name="srceng_gpu_driver_system_desc">使用裝置韌體自帶的 Vulkan 驅動</string>
     <string name="srceng_browse">瀏覽目錄</string>
     <string name="srceng_touch_controls_desc">顯示螢幕觸控按鈕</string>
     <string name="srceng_immersive_mode_desc">隱藏導覽列和狀態列</string>

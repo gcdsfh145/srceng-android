@@ -92,6 +92,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.valvesoftware.ValveActivity2
 import com.valvesoftware.source.R
 import org.libsdl.app.SDLActivity
 import java.io.File
@@ -164,6 +165,7 @@ class LauncherActivity : ComponentActivity() {
     private var immersiveMode by mutableStateOf(true)
     private var volumeButtons by mutableStateOf(false)
     private var themeMode by mutableStateOf(ThemeMode.DARK)
+    private var gpuDriver by mutableStateOf(GpuDriver.TURNIP)
 
     private val directoryPicker = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -203,6 +205,7 @@ class LauncherActivity : ComponentActivity() {
                     immersiveMode = immersiveMode,
                     volumeButtons = volumeButtons,
                     themeMode = themeMode,
+                    gpuDriver = gpuDriver,
                     showAbout = showAbout,
                     onTabSelected = { selectedTab = it },
                     onCommandLineChange = { commandLine = it },
@@ -212,6 +215,7 @@ class LauncherActivity : ComponentActivity() {
                     onImmersiveModeChange = { immersiveMode = it },
                     onVolumeButtonsChange = { volumeButtons = it },
                     onThemeModeChange = { themeMode = it },
+                    onGpuDriverChange = { gpuDriver = it },
                     onChooseDirectory = {
                         directoryPicker.launch(Intent(this, DirchActivity::class.java))
                     },
@@ -266,6 +270,12 @@ class LauncherActivity : ComponentActivity() {
         themeMode = try {
             ThemeMode.valueOf(preferences.getString("theme_mode", ThemeMode.DARK.name) ?: ThemeMode.DARK.name)
         } catch (_: Exception) { ThemeMode.DARK }
+        gpuDriver = try {
+            GpuDriver.valueOf(
+                preferences.getString(ValveActivity2.DRIVER_PREF_KEY, GpuDriver.TURNIP.name)
+                    ?: GpuDriver.TURNIP.name
+            )
+        } catch (_: Exception) { GpuDriver.TURNIP }
     }
 
     private fun saveSettings() {
@@ -278,6 +288,7 @@ class LauncherActivity : ComponentActivity() {
             .putBoolean("immersive_mode", immersiveMode)
             .putBoolean("volume_buttons", volumeButtons)
             .putString("theme_mode", themeMode.name)
+            .putString(ValveActivity2.DRIVER_PREF_KEY, gpuDriver.name)
             .apply()
     }
 
@@ -507,6 +518,8 @@ class LauncherActivity : ComponentActivity() {
 
 enum class ThemeMode { DARK, GLASS }
 
+enum class GpuDriver { SYSTEM, TURNIP }
+
 @Composable
 fun AppTheme(themeMode: ThemeMode = ThemeMode.DARK, content: @Composable () -> Unit) {
     val colorScheme = when (themeMode) {
@@ -601,6 +614,7 @@ private fun LauncherMainScreen(
     immersiveMode: Boolean,
     volumeButtons: Boolean,
     themeMode: ThemeMode,
+    gpuDriver: GpuDriver,
     showAbout: Boolean,
     onTabSelected: (Tab) -> Unit,
     onCommandLineChange: (String) -> Unit,
@@ -610,6 +624,7 @@ private fun LauncherMainScreen(
     onImmersiveModeChange: (Boolean) -> Unit,
     onVolumeButtonsChange: (Boolean) -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
+    onGpuDriverChange: (GpuDriver) -> Unit,
     onChooseDirectory: () -> Unit,
     onRefreshGames: () -> Unit,
     onLaunch: (String?) -> Unit,
@@ -694,6 +709,7 @@ private fun LauncherMainScreen(
                     touchControls = touchControls,
                     immersiveMode = immersiveMode,
                     volumeButtons = volumeButtons,
+                    gpuDriver = gpuDriver,
                     onCommandLineChange = onCommandLineChange,
                     onEnvironmentChange = onEnvironmentChange,
                     onGamePathChange = onGamePathChange,
@@ -702,6 +718,7 @@ private fun LauncherMainScreen(
                     onVolumeButtonsChange = onVolumeButtonsChange,
                     onChooseDirectory = onChooseDirectory,
                     onThemeModeChange = onThemeModeChange,
+                    onGpuDriverChange = onGpuDriverChange,
                     themeMode = themeMode,
                     onLaunch = { onLaunch(null) }
                 )
@@ -1110,6 +1127,7 @@ private fun SettingsScreen(
     immersiveMode: Boolean,
     volumeButtons: Boolean,
     themeMode: ThemeMode,
+    gpuDriver: GpuDriver,
     onCommandLineChange: (String) -> Unit,
     onEnvironmentChange: (String) -> Unit,
     onGamePathChange: (String) -> Unit,
@@ -1117,6 +1135,7 @@ private fun SettingsScreen(
     onImmersiveModeChange: (Boolean) -> Unit,
     onVolumeButtonsChange: (Boolean) -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
+    onGpuDriverChange: (GpuDriver) -> Unit,
     onChooseDirectory: () -> Unit,
     onLaunch: () -> Unit,
 ) {
@@ -1225,6 +1244,20 @@ private fun SettingsScreen(
                     description = stringResource(R.string.srceng_immersive_mode_desc),
                     checked = immersiveMode,
                     onCheckedChange = onImmersiveModeChange
+                )
+            }
+        }
+
+        // ── Graphics / GPU driver section ───────────────────────────
+        item {
+            SectionHeader(R.string.srceng_section_gpu, Icons.Filled.Build)
+        }
+
+        item {
+            SettingsCard {
+                GpuDriverSelector(
+                    currentDriver = gpuDriver,
+                    onDriverChange = onGpuDriverChange
                 )
             }
         }
@@ -1425,6 +1458,89 @@ private fun ThemeOption(
     }
 }
 
+// ── GPU Driver Selector ─────────────────────────────────────────────
+
+@Composable
+private fun GpuDriverSelector(
+    currentDriver: GpuDriver,
+    onDriverChange: (GpuDriver) -> Unit,
+) {
+    Column {
+        DriverOption(
+            title = stringResource(R.string.srceng_gpu_driver_turnip),
+            description = stringResource(R.string.srceng_gpu_driver_turnip_desc),
+            selected = currentDriver == GpuDriver.TURNIP,
+            onClick = { onDriverChange(GpuDriver.TURNIP) }
+        )
+        HorizontalDivider(
+            color = MaterialTheme.colorScheme.outlineVariant,
+            modifier = Modifier.padding(vertical = 4.dp)
+        )
+        DriverOption(
+            title = stringResource(R.string.srceng_gpu_driver_system),
+            description = stringResource(R.string.srceng_gpu_driver_system_desc),
+            selected = currentDriver == GpuDriver.SYSTEM,
+            onClick = { onDriverChange(GpuDriver.SYSTEM) }
+        )
+    }
+}
+
+@Composable
+private fun DriverOption(
+    title: String,
+    description: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val bgColor = if (selected)
+        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)
+    else
+        Color.Transparent
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(bgColor)
+            .clickable(onClick = onClick)
+            .padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .background(
+                    if (selected) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.surfaceVariant
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            if (selected) {
+                Icon(
+                    Icons.Filled.Build,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Medium
+            )
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
 // ── About Tab ───────────────────────────────────────────────────────
 
 @Composable
@@ -1477,7 +1593,7 @@ private fun AboutPage(
             Column(modifier = Modifier.padding(20.dp)) {
                 AboutRow(
                     stringResource(R.string.srceng_version),
-                    "1.19"
+                    "1.20"
                 )
                 HorizontalDivider(
                     modifier = Modifier.padding(vertical = 12.dp),
@@ -1485,7 +1601,7 @@ private fun AboutPage(
                 )
                 AboutRow(
                     stringResource(R.string.srceng_engine_label),
-                    "Source Engine + SDL2"
+                    "Source Engine + SDL3"
                 )
                 HorizontalDivider(
                     modifier = Modifier.padding(vertical = 12.dp),

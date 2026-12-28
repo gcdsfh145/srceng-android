@@ -12,6 +12,15 @@ import java.util.Locale
 
 /** Native launch configuration bridge used by SDLActivity. */
 object ValveActivity2 {
+    /** GPU driver choices surfaced in the launcher settings. */
+    enum class GpuDriver { SYSTEM, TURNIP }
+
+    const val DRIVER_PREF_KEY = "gpu_driver"
+    const val TURNIP_LIB_NAME = "libvulkan_purple.so"
+    const val SHIM_LIB_NAME = "libvulkan_shim.so"
+    const val TURNIP_ICD_JSON = "vulkan_purple.json"
+    val TURNIP_DEPS = arrayOf("libcutils.so", "libhardware.so")
+
     @JvmField
     var mPref: SharedPreferences? = null
 
@@ -99,9 +108,62 @@ object ValveActivity2 {
         }
         setenv("VALVE_GAME_PATH", valveGamePath, 1)
 
+        setupGpuDriver(context)
+
         Log.v("SRCAPK", "argv=$argv")
         Log.v("SRCAPK", "vpks=$vpks")
         Log.v("SRCAPK", "fontDir=${context.filesDir.path}")
         setArgs(argv)
+    }
+
+    /**
+     * Installs the Turnip (Purple T27) Vulkan ICD when selected by the user.
+     *
+     * Turnip is a standard Vulkan ICD whose entry points are hidden behind ELF
+     * local binding, and Android's system loader only drives the firmware GPU
+     * driver. To bypass that, a small loader shim (libvulkan_shim.so) is shipped
+     * in the APK; it dlopen()s the Turnip library and resolves its instance
+     * dispatch entry from the ELF symbol table. dxvk (and SDL) then load the
+     * shim, so every Vulkan call reaches Turnip without root and without the
+     * firmware loader being involved at all.
+     */
+    @JvmStatic
+    fun setupGpuDriver(context: Context) {
+        val prefs = mPref ?: context.getSharedPreferences("mod", Context.MODE_PRIVATE).also {
+            mPref = it
+        }
+        val driverName = prefs.getString(DRIVER_PREF_KEY, GpuDriver.TURNIP.name) ?: GpuDriver.TURNIP.name
+        val useTurnip = driverName.equals(GpuDriver.TURNIP.name, ignoreCase = true)
+
+        if (!useTurnip) {
+            setenv("SRCENG_VULKAN_SHIM", "", 1)
+            setenv("SDL_VULKAN_LIBRARY", "", 1)
+            setenv("VK_ICD_FILENAMES", "", 1)
+            Log.i("SRCAPK", "GPU driver: system Vulkan")
+            return
+        }
+
+        try {
+            val appInfo = context.applicationInfo
+            val nativeLibDir = appInfo.nativeLibraryDir
+
+            // Load everything straight from nativeLibraryDir: Android's linker
+            // namespace only permits dlopen of app-owned libs there. Copies in
+            // filesDir would be rejected by the classloader namespace.
+            val shimPath = File(nativeLibDir, SHIM_LIB_NAME).absolutePath
+            val turnipPath = File(nativeLibDir, TURNIP_LIB_NAME).absolutePath
+
+            setenv("SRCENG_VULKAN_SHIM", shimPath, 1)
+            setenv("SDL_VULKAN_LIBRARY", shimPath, 1)
+            setenv("SRCENG_TURNIP_LIB", turnipPath, 1)
+            setenv("SRCENG_TURNIP_DEPS_DIR", nativeLibDir, 1)
+            setenv("SRCENG_LOG_DIR", context.filesDir.path, 1)
+            setenv("VK_ICD_FILENAMES", "", 1)
+            Log.i("SRCAPK", "GPU driver: Turnip T27 ($turnipPath) via $shimPath")
+        } catch (error: Exception) {
+            Log.e("SRCAPK", "Failed to configure Turnip, falling back to system", error)
+            setenv("SRCENG_VULKAN_SHIM", "", 1)
+            setenv("SDL_VULKAN_LIBRARY", "", 1)
+        }
     }
 }
