@@ -1,133 +1,672 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>srceng-android Launcher Preview</title>
-<style>
-* { margin: 0; padding: 0; box-sizing: border-box; }
-body {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  background: #16161d;
-  display: flex;
-  justify-content: center;
-  align-items: flex-start;
-  gap: 50px;
-  padding: 40px;
-  min-height: 100vh;
-  flex-wrap: wrap;
-}
-.phone { width: 360px; border-radius: 40px; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,0.5); position: relative; }
-.phone-label { text-align: center; color: #9a9aa5; font-size: 13px; font-weight: 600; padding: 12px 0 16px; letter-spacing: 1.5px; text-transform: uppercase; }
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SrcEng UI 方向预览</title>
+  <style>
+    * { box-sizing: border-box; }
+    :root {
+      color-scheme: dark;
+      font-family: Inter, "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+      font-synthesis: none;
+      letter-spacing: 0;
+    }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #121315;
+      color: #f3f3f3;
+    }
+    button, input { font: inherit; letter-spacing: 0; }
+    button { cursor: pointer; }
+    .workspace {
+      width: min(1180px, 100%);
+      margin: 0 auto;
+      padding: 28px 24px 36px;
+      display: grid;
+      grid-template-columns: minmax(260px, 1fr) minmax(360px, 430px);
+      gap: clamp(32px, 7vw, 96px);
+      align-items: center;
+      min-height: 100vh;
+    }
+    .review-panel { max-width: 560px; }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 42px;
+    }
+    .brand img {
+      width: 44px;
+      height: 44px;
+      border-radius: 11px;
+      box-shadow: 0 8px 24px #0008;
+    }
+    .brand strong { display: block; font-size: 17px; }
+    .brand span { display: block; color: #969ba3; font-size: 13px; margin-top: 2px; }
+    h1 { margin: 0; font-size: clamp(34px, 5vw, 58px); line-height: 1.04; font-weight: 760; }
+    .lede {
+      margin: 18px 0 32px;
+      max-width: 500px;
+      color: #aeb2b8;
+      font-size: 16px;
+      line-height: 1.7;
+    }
+    .control-label {
+      margin: 0 0 10px;
+      color: #8c9199;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .style-picker {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      padding: 6px;
+      background: #1d1f22;
+      border: 1px solid #2b2e32;
+      border-radius: 8px;
+      margin-bottom: 24px;
+    }
+    .style-option {
+      border: 0;
+      border-radius: 5px;
+      padding: 14px 16px;
+      text-align: left;
+      color: #aeb2b8;
+      background: transparent;
+    }
+    .style-option strong { display: block; color: inherit; font-size: 15px; }
+    .style-option span { display: block; margin-top: 4px; font-size: 12px; opacity: .72; }
+    .style-option.active { background: #f2f2f0; color: #17181a; box-shadow: 0 3px 12px #0004; }
+    .row-controls { display: flex; gap: 8px; flex-wrap: wrap; }
+    .mode-button, .source-link {
+      min-height: 38px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid #34373c;
+      border-radius: 6px;
+      padding: 8px 12px;
+      color: #c9ccd1;
+      background: #1a1c1f;
+      text-decoration: none;
+      font-size: 13px;
+    }
+    .mode-button:hover, .source-link:hover { border-color: #626871; color: #fff; }
+    .mode-button svg, .source-link svg { width: 16px; height: 16px; }
+    .facts {
+      margin: 34px 0 0;
+      padding: 0;
+      list-style: none;
+      border-top: 1px solid #292c30;
+    }
+    .facts li {
+      display: flex;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 13px 0;
+      border-bottom: 1px solid #292c30;
+      color: #92979f;
+      font-size: 13px;
+    }
+    .facts strong { color: #e8e9ea; font-weight: 620; text-align: right; }
 
-/* ── Dark Theme ── */
-.dark-phone { background: #101014; }
-.dark-phone .topbar { background: #1D1D24; padding: 12px 16px; }
-.dark-phone .title { color: #FFA726; font-size: 20px; font-weight: 700; }
-.dark-phone .subtitle { color: #B0B0B8; font-size: 12px; margin-top: 2px; }
-.dark-phone .content { background: #101014; padding: 16px; min-height: 560px; }
-.dark-phone .hd { display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; }
-.dark-phone .hd h2 { color:#E8E8F0; font-size:22px; font-weight:700; }
-.dark-phone .hd a { color:#FFA726; font-size:12px; text-decoration:none; }
-.dark-phone .path { color:#B0B0B8; font-size:11px; margin-bottom:14px; }
-.dark-phone .grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
-.dark-phone .card { background:#25252D; border-radius:16px; padding:16px; text-align:center; }
-.dark-phone .badge { width:64px; height:64px; border-radius:32px; background:rgba(255,167,38,0.15); margin:0 auto 12px; display:flex; align-items:center; justify-content:center; }
-.dark-phone .badge span { color:#FFA726; font-size:22px; font-weight:700; }
-.dark-phone .card h3 { color:#E8E8F0; font-size:14px; font-weight:600; margin-bottom:12px; min-height:34px; }
-.dark-phone .btn { background:#FFA726; border-radius:12px; padding:9px; font-size:13px; font-weight:600; color:#271900; }
-.dark-phone .nav { background:#1D1D24; padding:10px 20px; display:flex; justify-content:space-between; }
-.dark-phone .tab { text-align:center; padding:4px; }
-.dark-phone .tab-icon { width:22px; height:22px; border-radius:11px; background:#3A3A45; margin:0 auto 3px; display:flex; align-items:center; justify-content:center; color:#B0B0B8; font-size:11px; }
-.dark-phone .tab.on .tab-icon { background:rgba(255,167,38,0.4); color:#FFA726; }
-.dark-phone .tab.on .tl { color:#FFA726; }
-.dark-phone .tl { color:#B0B0B8; font-size:10px; }
+    .device-wrap { display: flex; justify-content: center; }
+    .device {
+      --bg: #f6f6f6;
+      --surface: #fff;
+      --surface-2: #ededed;
+      --text: #121212;
+      --muted: #747474;
+      --primary: #347ff0;
+      --on-primary: #fff;
+      --primary-soft: #dce8ff;
+      --line: #e7e7e7;
+      --success: #27c863;
+      width: min(390px, calc(100vw - 24px));
+      height: min(820px, calc(100vh - 32px));
+      min-height: 640px;
+      overflow: hidden;
+      position: relative;
+      border: 7px solid #2c2e31;
+      border-radius: 38px;
+      color: var(--text);
+      background: var(--bg);
+      box-shadow: 0 30px 80px #0009, inset 0 0 0 1px #ffffff1f;
+    }
+    .device[data-theme="dark"] {
+      --bg: #090a0b;
+      --surface: #181a1c;
+      --surface-2: #222529;
+      --text: #f4f4f2;
+      --muted: #a1a4a8;
+      --line: #292c30;
+      --primary-soft: #19335d;
+    }
+    .device[data-style="standard"] {
+      --bg: #fff8f5;
+      --surface: #f7ede9;
+      --surface-2: #f1e5e0;
+      --text: #241a17;
+      --muted: #766762;
+      --primary: #a53e00;
+      --on-primary: #fff;
+      --primary-soft: #ffdbca;
+      --line: #eadbd5;
+      --success: #3d7951;
+    }
+    .device[data-style="standard"][data-theme="dark"] {
+      --bg: #161210;
+      --surface: #241d1a;
+      --surface-2: #302622;
+      --text: #f2e7e2;
+      --muted: #d4c2ba;
+      --primary: #ffb68f;
+      --on-primary: #582000;
+      --primary-soft: #793000;
+      --line: #413530;
+      --success: #8bd2a3;
+    }
+    .statusbar {
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 3px 20px 0;
+      position: relative;
+      z-index: 8;
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 650;
+    }
+    .status-icons { display: flex; align-items: center; gap: 5px; }
+    .status-icons svg { width: 14px; height: 14px; stroke-width: 2.4; }
+    .screen-stack { height: calc(100% - 32px); position: relative; }
+    .screen {
+      display: none;
+      height: 100%;
+      overflow-y: auto;
+      scrollbar-width: none;
+      padding: 22px 14px 110px;
+      overscroll-behavior: contain;
+    }
+    .screen::-webkit-scrollbar { display: none; }
+    .screen.active { display: block; }
+    .screen-header { margin: 3px 6px 24px; }
+    .screen-kicker { color: var(--muted); font-size: 12px; margin-bottom: 5px; }
+    .screen-title { margin: 0; font-size: 34px; line-height: 1.15; font-weight: 670; }
+    .screen-action {
+      width: 38px;
+      height: 38px;
+      display: grid;
+      place-items: center;
+      position: absolute;
+      right: 18px;
+      top: 17px;
+      border: 0;
+      border-radius: 50%;
+      color: var(--text);
+      background: var(--surface);
+    }
+    .screen-action svg { width: 20px; height: 20px; }
+    .status-panel {
+      position: relative;
+      min-height: 124px;
+      overflow: hidden;
+      padding: 20px;
+      margin-bottom: 14px;
+      border-radius: 8px;
+      color: #102118;
+      background: #d9f8e3;
+    }
+    .device[data-theme="dark"] .status-panel { color: #d8f8e2; background: #183823; }
+    .status-panel strong { display: block; font-size: 21px; line-height: 1.2; }
+    .status-panel p { margin: 7px 58px 0 0; color: currentColor; opacity: .72; font-size: 12px; line-height: 1.45; }
+    .status-panel > svg {
+      width: 104px;
+      height: 104px;
+      position: absolute;
+      right: -18px;
+      bottom: -25px;
+      color: var(--success);
+      stroke-width: 1.45;
+    }
+    .section-label { margin: 22px 9px 8px; color: var(--muted); font-size: 12px; font-weight: 650; }
+    .group {
+      overflow: hidden;
+      border-radius: 8px;
+      background: var(--surface);
+    }
+    .list-row {
+      width: 100%;
+      min-height: 68px;
+      display: grid;
+      grid-template-columns: 42px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 14px;
+      border: 0;
+      border-bottom: 1px solid var(--line);
+      color: var(--text);
+      background: transparent;
+      text-align: left;
+    }
+    .list-row:last-child { border-bottom: 0; }
+    .list-row:active { background: var(--surface-2); }
+    .row-icon {
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      border-radius: 9px;
+      color: var(--primary);
+      background: var(--primary-soft);
+    }
+    .row-icon.green { color: #23884c; background: #dff6e8; }
+    .row-icon.blue { color: #1664bb; background: #e0eeff; }
+    .row-icon.orange { color: #a34800; background: #ffe3cf; }
+    .device[data-theme="dark"] .row-icon.green { color: #75dc9b; background: #173a25; }
+    .device[data-theme="dark"] .row-icon.blue { color: #83bfff; background: #18304d; }
+    .device[data-theme="dark"] .row-icon.orange { color: #ffb37a; background: #4a2814; }
+    .row-icon svg { width: 19px; height: 19px; }
+    .row-copy { min-width: 0; }
+    .row-copy strong { display: block; overflow: hidden; color: var(--text); font-size: 14px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+    .row-copy span { display: block; overflow: hidden; margin-top: 3px; color: var(--muted); font-size: 11px; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
+    .trailing { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 11px; }
+    .trailing > svg { width: 17px; height: 17px; }
+    .play-button {
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      border: 0;
+      border-radius: 50%;
+      color: var(--on-primary);
+      background: var(--primary);
+    }
+    .play-button svg { width: 17px; height: 17px; fill: currentColor; }
+    .chip {
+      padding: 5px 8px;
+      border-radius: 5px;
+      color: var(--primary);
+      background: var(--primary-soft);
+      font-size: 10px;
+      font-weight: 700;
+    }
+    .field { margin-bottom: 10px; }
+    .field label { display: block; margin: 0 4px 7px; color: var(--muted); font-size: 11px; font-weight: 650; }
+    .field input {
+      width: 100%;
+      height: 48px;
+      padding: 0 14px;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      outline: none;
+      color: var(--text);
+      background: var(--surface);
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 12px;
+    }
+    .field input:focus { border-color: var(--primary); }
+    .switch {
+      width: 42px;
+      height: 24px;
+      position: relative;
+      border: 0;
+      border-radius: 15px;
+      background: #b8b9ba;
+      flex: 0 0 auto;
+    }
+    .switch::after {
+      content: "";
+      width: 18px;
+      height: 18px;
+      position: absolute;
+      left: 3px;
+      top: 3px;
+      border-radius: 50%;
+      background: #fff;
+      transition: transform .18s ease;
+      box-shadow: 0 1px 4px #0004;
+    }
+    .switch.on { background: var(--primary); }
+    .switch.on::after { transform: translateX(18px); }
+    .segment {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      padding: 4px;
+      background: var(--surface-2);
+      border-radius: 7px;
+    }
+    .segment button {
+      min-height: 36px;
+      border: 0;
+      border-radius: 4px;
+      color: var(--muted);
+      background: transparent;
+      font-size: 11px;
+      font-weight: 650;
+    }
+    .segment button.selected { color: var(--text); background: var(--surface); box-shadow: 0 1px 5px #0002; }
+    .about-mark {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 18px 6px 24px;
+    }
+    .about-mark img { width: 66px; height: 66px; border-radius: 16px; }
+    .about-mark h2 { margin: 0; font-size: 22px; }
+    .about-mark p { margin: 5px 0 0; color: var(--muted); font-size: 12px; }
+    .bottom-nav {
+      min-height: 72px;
+      position: absolute;
+      z-index: 10;
+      left: 14px;
+      right: 14px;
+      bottom: 10px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 5px;
+      border: 1px solid color-mix(in srgb, var(--line), transparent 22%);
+      border-radius: 24px;
+      background: color-mix(in srgb, var(--surface) 92%, transparent);
+      box-shadow: 0 9px 28px #0002;
+      backdrop-filter: blur(18px);
+    }
+    .nav-item {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      border: 0;
+      border-radius: 19px;
+      color: var(--muted);
+      background: transparent;
+      font-size: 9px;
+    }
+    .nav-item svg { width: 20px; height: 20px; }
+    .nav-item.active { color: var(--primary); background: var(--surface-2); font-weight: 700; }
 
-/* ── Liquid Glass Theme ── */
-.glass-phone { background: linear-gradient(180deg, #2D1B69 0%, #1A0B2E 45%, #0D1B3E 100%); }
-.glass-phone .topbar {
-  background: rgba(255,255,255,0.14); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
-  border-bottom: 0.5px solid rgba(255,255,255,0.18);
-  padding: 12px 16px;
-}
-.glass-phone .title { color:#FFFFFF; font-size:20px; font-weight:700; }
-.glass-phone .subtitle { color:rgba(255,255,255,0.70); font-size:12px; margin-top:2px; }
-.glass-phone .content { padding: 16px; min-height: 560px; }
-.glass-phone .hd { display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; }
-.glass-phone .hd h2 { color:#FFFFFF; font-size:22px; font-weight:700; }
-.glass-phone .hd a { color:#FFFFFF; font-size:12px; text-decoration:none; opacity:0.9; }
-.glass-phone .path { color:rgba(255,255,255,0.70); font-size:11px; margin-bottom:14px; }
-.glass-phone .grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
-.glass-phone .card {
-  background:rgba(255,255,255,0.12); backdrop-filter:blur(24px); -webkit-backdrop-filter:blur(24px);
-  border:0.5px solid rgba(255,255,255,0.18); border-radius:18px; padding:16px; text-align:center;
-  box-shadow: 0 8px 24px rgba(0,0,0,0.25);
-}
-.glass-phone .badge { width:64px; height:64px; border-radius:32px; background:rgba(255,255,255,0.15); margin:0 auto 12px; display:flex; align-items:center; justify-content:center; }
-.glass-phone .badge.on span { color:#FFFFFF; }
-.glass-phone .badge.off span { color:rgba(255,255,255,0.45); }
-.glass-phone .badge span { font-size:22px; font-weight:700; }
-.glass-phone .card h3 { color:#FFFFFF; font-size:14px; font-weight:600; margin-bottom:12px; min-height:34px; }
-.glass-phone .card h3.off { color:rgba(255,255,255,0.5); }
-.glass-phone .btn { background:rgba(255,255,255,0.92); border-radius:12px; padding:9px; font-size:13px; font-weight:600; color:#1C1C1E; }
-.glass-phone .btn.off { background:rgba(255,255,255,0.15); color:rgba(255,255,255,0.5); }
-.glass-phone .nav {
-  background:rgba(255,255,255,0.12); backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px);
-  border-top:0.5px solid rgba(255,255,255,0.18);
-  padding:10px 20px; display:flex; justify-content:space-between;
-}
-.glass-phone .tab { text-align:center; padding:4px; }
-.glass-phone .tab-icon { width:22px; height:22px; border-radius:11px; background:rgba(255,255,255,0.18); margin:0 auto 3px; display:flex; align-items:center; justify-content:center; color:rgba(255,255,255,0.7); font-size:11px; }
-.glass-phone .tab.on .tab-icon { background:rgba(255,255,255,0.9); color:#1A0B2E; }
-.glass-phone .tab.on .tl { color:#FFFFFF; }
-.glass-phone .tl { color:rgba(255,255,255,0.7); font-size:10px; }
-</style>
+    .device[data-style="standard"] .screen { padding: 18px 16px 104px; }
+    .device[data-style="standard"] .screen-header { margin: 8px 2px 22px; }
+    .device[data-style="standard"] .screen-title { font-size: 38px; font-weight: 520; }
+    .device[data-style="standard"] .screen-action { top: 18px; right: 16px; background: var(--primary-soft); color: var(--primary); }
+    .device[data-style="standard"] .status-panel { border-radius: 24px; background: var(--primary-soft); color: var(--text); }
+    .device[data-style="standard"] .status-panel > svg { color: var(--primary); opacity: .8; }
+    .device[data-style="standard"] .group { border-radius: 22px; background: var(--surface); }
+    .device[data-style="standard"] .list-row { min-height: 72px; padding: 12px 16px; }
+    .device[data-style="standard"] .row-icon { border-radius: 13px; }
+    .device[data-style="standard"] .play-button { border-radius: 12px; }
+    .device[data-style="standard"] .chip { border-radius: 10px; }
+    .device[data-style="standard"] .field input { border-radius: 15px; background: var(--surface); }
+    .device[data-style="standard"] .segment { border-radius: 18px; padding: 5px; }
+    .device[data-style="standard"] .segment button { border-radius: 14px; }
+    .device[data-style="standard"] .bottom-nav {
+      left: 0;
+      right: 0;
+      bottom: 0;
+      min-height: 78px;
+      padding: 7px 10px 9px;
+      border: 0;
+      border-radius: 0;
+      background: var(--surface);
+      box-shadow: none;
+      backdrop-filter: none;
+    }
+    .device[data-style="standard"] .nav-item { border-radius: 0; background: transparent; }
+    .device[data-style="standard"] .nav-item svg { width: 21px; height: 21px; padding: 2px 15px; box-sizing: content-box; border-radius: 18px; }
+    .device[data-style="standard"] .nav-item.active { background: transparent; }
+    .device[data-style="standard"] .nav-item.active svg { color: var(--on-primary); background: var(--primary); }
+    .toast {
+      position: absolute;
+      z-index: 30;
+      left: 50%;
+      bottom: 98px;
+      max-width: calc(100% - 36px);
+      padding: 10px 14px;
+      border-radius: 6px;
+      color: #fff;
+      background: #27292d;
+      box-shadow: 0 7px 24px #0005;
+      font-size: 12px;
+      text-align: center;
+      transform: translate(-50%, 16px);
+      opacity: 0;
+      pointer-events: none;
+      transition: .2s ease;
+    }
+    .toast.show { transform: translate(-50%, 0); opacity: 1; }
+    @media (max-width: 820px) {
+      .workspace { grid-template-columns: 1fr; padding: 22px 16px 34px; }
+      .review-panel { max-width: none; }
+      .brand { margin-bottom: 26px; }
+      .lede { margin-bottom: 24px; }
+      .facts { display: none; }
+      .device { height: 760px; max-height: none; }
+    }
+    @media (max-width: 430px) {
+      .workspace { padding: 18px 0 0; gap: 22px; }
+      .review-panel { padding: 0 16px; }
+      h1 { font-size: 34px; }
+      .lede { font-size: 14px; }
+      .device { width: 100vw; height: 760px; min-height: 620px; border-left: 0; border-right: 0; border-bottom: 0; border-radius: 30px 30px 0 0; }
+    }
+  </style>
 </head>
 <body>
-
-<div>
-  <div class="phone-label">DARK THEME · MD3 ORANGE</div>
-  <div class="phone dark-phone">
-    <div class="topbar"><div class="title">Source Engine</div><div class="subtitle">Android launcher</div></div>
-    <div class="content">
-      <div class="hd"><h2>Game Library</h2><a href="#">Change path</a></div>
-      <div class="path">Current: /sdcard/srceng</div>
-      <div class="grid">
-        <div class="card"><div class="badge"><span>HL2</span></div><h3>Half-Life 2</h3><div class="btn">Launch</div></div>
-        <div class="card"><div class="badge"><span>PTL</span></div><h3>Portal</h3><div class="btn">Launch</div></div>
-        <div class="card" style="opacity:0.55"><div class="badge" style="background:#1E1E26"><span style="color:#636366">EP1</span></div><h3 style="color:#636366">HL2: Episode One</h3><div class="btn" style="background:#2A2A35;color:#636366">Not found</div></div>
-        <div class="card" style="opacity:0.55"><div class="badge" style="background:#1E1E26"><span style="color:#636366">EP2</span></div><h3 style="color:#636366">HL2: Episode Two</h3><div class="btn" style="background:#2A2A35;color:#636366">Not found</div></div>
+  <main class="workspace">
+    <section class="review-panel" aria-label="设计选项">
+      <div class="brand">
+        <img src="res/drawable-xxxhdpi/ic_launcher.png" alt="SrcEng 图标">
+        <div><strong>SrcEng Android</strong><span>Launcher UI review</span></div>
       </div>
-    </div>
-    <div class="nav">
-      <div class="tab on"><div class="tab-icon">&#9654;</div><div class="tl">Games</div></div>
-      <div class="tab"><div class="tab-icon">&#9881;</div><div class="tl">Settings</div></div>
-      <div class="tab"><div class="tab-icon">i</div><div class="tl">About</div></div>
-    </div>
-  </div>
-</div>
-
-<div>
-  <div class="phone-label">LIQUID GLASS · IOS STYLE</div>
-  <div class="phone glass-phone">
-    <div class="topbar"><div class="title">Source Engine</div><div class="subtitle">Android launcher</div></div>
-    <div class="content">
-      <div class="hd"><h2>Game Library</h2><a href="#">Change path</a></div>
-      <div class="path">Current: /sdcard/srceng</div>
-      <div class="grid">
-        <div class="card"><div class="badge on"><span>HL2</span></div><h3>Half-Life 2</h3><div class="btn">Launch</div></div>
-        <div class="card"><div class="badge on"><span>PTL</span></div><h3>Portal</h3><div class="btn">Launch</div></div>
-        <div class="card" style="opacity:0.6"><div class="badge off"><span>EP1</span></div><h3 class="off">HL2: Episode One</h3><div class="btn off">Not found</div></div>
-        <div class="card" style="opacity:0.6"><div class="badge off"><span>EP2</span></div><h3 class="off">HL2: Episode Two</h3><div class="btn off">Not found</div></div>
+      <h1>选择新的<br>界面方向</h1>
+      <p class="lede">两套方案使用相同的信息结构与现有功能。切换样式和页面，比较游戏库、地图、运行设置与关于页的完整体验。</p>
+      <p class="control-label">界面风格</p>
+      <div class="style-picker" role="tablist" aria-label="界面风格">
+        <button class="style-option active" data-style-choice="flow" role="tab" aria-selected="true">
+          <strong>灵动布局</strong><span>大标题 / 分组容器 / 悬浮导航</span>
+        </button>
+        <button class="style-option" data-style-choice="standard" role="tab" aria-selected="false">
+          <strong>标准布局</strong><span>动态配色 / 网格卡片 / 标准导航</span>
+        </button>
       </div>
-    </div>
-    <div class="nav">
-      <div class="tab on"><div class="tab-icon">&#9654;</div><div class="tl">Games</div></div>
-      <div class="tab"><div class="tab-icon">&#9881;</div><div class="tl">Settings</div></div>
-      <div class="tab"><div class="tab-icon">i</div><div class="tl">About</div></div>
-    </div>
-  </div>
-</div>
+      <div class="row-controls">
+        <button class="mode-button" id="theme-toggle" type="button"><i data-lucide="moon"></i><span>切换暗色</span></button>
+      </div>
+      <ul class="facts">
+        <li><span>业务范围</span><strong>游戏 / 地图 / 设置 / 关于</strong></li>
+        <li><span>权限模型</span><strong>Android 系统 API</strong></li>
+        <li><span>Root / su</span><strong>不使用</strong></li>
+      </ul>
+    </section>
 
+    <div class="device-wrap">
+      <section class="device" id="device" data-style="flow" data-theme="light" aria-label="SrcEng 手机界面预览">
+        <div class="statusbar">
+          <span>09:41</span>
+          <div class="status-icons"><i data-lucide="wifi"></i><span>5G</span><i data-lucide="battery-full"></i></div>
+        </div>
+        <div class="screen-stack">
+          <section class="screen active" data-screen="games">
+            <button class="screen-action" type="button" title="刷新游戏库" data-toast="游戏库已刷新"><i data-lucide="refresh-cw"></i></button>
+            <header class="screen-header"><div class="screen-kicker">Source Engine Android</div><h2 class="screen-title">游戏库</h2></header>
+            <div class="status-panel">
+              <strong>资源目录可用</strong>
+              <p>/storage/emulated/0/srceng<br>已发现 3 个游戏与模组</p>
+              <i data-lucide="circle-check-big"></i>
+            </div>
+            <div class="section-label">已安装</div>
+            <div class="group">
+              <div class="list-row">
+                <span class="row-icon orange"><i data-lucide="lambda"></i></span>
+                <span class="row-copy"><strong>半条命 2</strong><span>hl2 · 12 张地图</span></span>
+                <button class="play-button" type="button" title="启动半条命 2" data-toast="准备启动半条命 2"><i data-lucide="play"></i></button>
+              </div>
+              <div class="list-row">
+                <span class="row-icon blue"><i data-lucide="aperture"></i></span>
+                <span class="row-copy"><strong>传送门</strong><span>portal · 已安装</span></span>
+                <button class="play-button" type="button" title="启动传送门" data-toast="准备启动传送门"><i data-lucide="play"></i></button>
+              </div>
+              <div class="list-row">
+                <span class="row-icon green"><i data-lucide="boxes"></i></span>
+                <span class="row-copy"><strong>Entropy : Zero 2</strong><span>模组 · 已安装</span></span>
+                <button class="play-button" type="button" title="启动模组" data-toast="准备启动 Entropy : Zero 2"><i data-lucide="play"></i></button>
+              </div>
+            </div>
+            <div class="section-label">资源位置</div>
+            <button class="list-row group" type="button" data-toast="打开系统目录选择器">
+              <span class="row-icon"><i data-lucide="folder-open"></i></span>
+              <span class="row-copy"><strong>更改游戏目录</strong><span>使用 Android 系统目录访问</span></span>
+              <span class="trailing"><i data-lucide="chevron-right"></i></span>
+            </button>
+          </section>
+
+          <section class="screen" data-screen="maps">
+            <button class="screen-action" type="button" title="刷新地图" data-toast="地图列表已刷新"><i data-lucide="refresh-cw"></i></button>
+            <header class="screen-header"><div class="screen-kicker">12 张可用地图</div><h2 class="screen-title">战役与地图</h2></header>
+            <div class="section-label">最近游玩</div>
+            <div class="group">
+              <div class="list-row">
+                <span class="row-icon orange"><i data-lucide="map"></i></span>
+                <span class="row-copy"><strong>d1_trainstation_01</strong><span>半条命 2 · hl2/maps</span></span>
+                <button class="play-button" type="button" title="直接进入地图" data-toast="准备进入 d1_trainstation_01"><i data-lucide="play"></i></button>
+              </div>
+              <div class="list-row">
+                <span class="row-icon blue"><i data-lucide="map"></i></span>
+                <span class="row-copy"><strong>testchmb_a_00</strong><span>传送门 · portal/maps</span></span>
+                <button class="play-button" type="button" title="直接进入地图" data-toast="准备进入 testchmb_a_00"><i data-lucide="play"></i></button>
+              </div>
+            </div>
+            <div class="section-label">半条命 2</div>
+            <div class="group">
+              <div class="list-row"><span class="row-icon"><i data-lucide="landmark"></i></span><span class="row-copy"><strong>d1_canals_01</strong><span>运河</span></span><span class="trailing"><span class="chip">BSP</span><i data-lucide="chevron-right"></i></span></div>
+              <div class="list-row"><span class="row-icon"><i data-lucide="factory"></i></span><span class="row-copy"><strong>d1_eli_01</strong><span>黑山基地</span></span><span class="trailing"><span class="chip">BSP</span><i data-lucide="chevron-right"></i></span></div>
+              <div class="list-row"><span class="row-icon"><i data-lucide="building-2"></i></span><span class="row-copy"><strong>d3_c17_01</strong><span>17 号城市</span></span><span class="trailing"><span class="chip">BSP</span><i data-lucide="chevron-right"></i></span></div>
+            </div>
+          </section>
+
+          <section class="screen" data-screen="settings">
+            <header class="screen-header"><div class="screen-kicker">自动保存</div><h2 class="screen-title">运行设置</h2></header>
+            <div class="section-label">启动参数</div>
+            <div class="field"><label for="argv">命令行参数</label><input id="argv" value="-console -novid" spellcheck="false"></div>
+            <div class="field"><label for="env">环境变量</label><input id="env" value="GAMEMODERUN=0" spellcheck="false"></div>
+            <div class="section-label">控制与显示</div>
+            <div class="group">
+              <div class="list-row"><span class="row-icon"><i data-lucide="gamepad-2"></i></span><span class="row-copy"><strong>屏幕触控按键</strong><span>在游戏内显示虚拟控制器</span></span><button class="switch on" type="button" role="switch" aria-checked="true"></button></div>
+              <div class="list-row"><span class="row-icon"><i data-lucide="maximize"></i></span><span class="row-copy"><strong>沉浸模式</strong><span>隐藏系统状态栏与导航栏</span></span><button class="switch on" type="button" role="switch" aria-checked="true"></button></div>
+              <div class="list-row"><span class="row-icon"><i data-lucide="volume-2"></i></span><span class="row-copy"><strong>音量键作为扳机</strong><span>映射 L_TRIGGER / R_TRIGGER</span></span><button class="switch" type="button" role="switch" aria-checked="false"></button></div>
+            </div>
+            <div class="section-label">GPU 驱动</div>
+            <div class="segment" aria-label="GPU 驱动">
+              <button class="selected" type="button">Turnip T27</button><button type="button">系统 Vulkan</button>
+            </div>
+            <div class="section-label">游戏资源</div>
+            <button class="list-row group" type="button" data-toast="打开系统目录选择器"><span class="row-icon"><i data-lucide="folder-cog"></i></span><span class="row-copy"><strong>资源目录</strong><span>/storage/emulated/0/srceng</span></span><span class="trailing"><i data-lucide="chevron-right"></i></span></button>
+          </section>
+
+          <section class="screen" data-screen="about">
+            <header class="screen-header"><div class="screen-kicker">项目与版本</div><h2 class="screen-title">关于</h2></header>
+            <div class="about-mark"><img src="res/drawable-xxxhdpi/ic_launcher.png" alt="SrcEng"><div><h2>SrcEng</h2><p>Android Launcher · 1.20</p></div></div>
+            <div class="group">
+              <div class="list-row"><span class="row-icon orange"><i data-lucide="cpu"></i></span><span class="row-copy"><strong>Source Engine</strong><span>Native SDL runtime</span></span><span class="trailing">arm64</span></div>
+              <div class="list-row"><span class="row-icon blue"><i data-lucide="smartphone"></i></span><span class="row-copy"><strong>Android SDK</strong><span>最低 24 · 目标 36</span></span><span class="trailing">API 36</span></div>
+            </div>
+            <div class="section-label">项目</div>
+            <div class="group">
+              <button class="list-row" type="button" data-toast="打开项目主页"><span class="row-icon"><i data-lucide="github"></i></span><span class="row-copy"><strong>源代码</strong><span>查看项目、许可与更新</span></span><span class="trailing"><i data-lucide="external-link"></i></span></button>
+              <button class="list-row" type="button" data-toast="显示完整致谢"><span class="row-icon green"><i data-lucide="heart-handshake"></i></span><span class="row-copy"><strong>致谢</strong><span>nillerusr · jusic · Valve</span></span><span class="trailing"><i data-lucide="chevron-right"></i></span></button>
+            </div>
+          </section>
+
+          <nav class="bottom-nav" aria-label="主导航">
+            <button class="nav-item active" type="button" data-target="games"><i data-lucide="library"></i><span>游戏</span></button>
+            <button class="nav-item" type="button" data-target="maps"><i data-lucide="map"></i><span>地图</span></button>
+            <button class="nav-item" type="button" data-target="settings"><i data-lucide="settings-2"></i><span>设置</span></button>
+            <button class="nav-item" type="button" data-target="about"><i data-lucide="info"></i><span>关于</span></button>
+          </nav>
+          <div class="toast" id="toast" role="status"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <script>
+    const device = document.getElementById('device');
+    const styleOptions = document.querySelectorAll('[data-style-choice]');
+    const themeToggle = document.getElementById('theme-toggle');
+    const toast = document.getElementById('toast');
+    let toastTimer;
+
+    function refreshIcons() {
+      if (window.lucide) window.lucide.createIcons({ attrs: { 'aria-hidden': 'true' } });
+    }
+
+    function showToast(message) {
+      toast.textContent = message;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 1600);
+    }
+
+    styleOptions.forEach((option) => {
+      option.addEventListener('click', () => {
+        const style = option.dataset.styleChoice;
+        device.dataset.style = style;
+        styleOptions.forEach((item) => {
+          const active = item === option;
+          item.classList.toggle('active', active);
+          item.setAttribute('aria-selected', String(active));
+        });
+      });
+    });
+
+    themeToggle.addEventListener('click', () => {
+      const dark = device.dataset.theme === 'dark';
+      device.dataset.theme = dark ? 'light' : 'dark';
+      themeToggle.querySelector('span').textContent = dark ? '切换暗色' : '切换亮色';
+      themeToggle.querySelector('svg')?.remove();
+      const icon = document.createElement('i');
+      icon.dataset.lucide = dark ? 'moon' : 'sun';
+      themeToggle.prepend(icon);
+      refreshIcons();
+    });
+
+    document.querySelectorAll('.nav-item').forEach((item) => {
+      item.addEventListener('click', () => {
+        document.querySelectorAll('.nav-item').forEach((nav) => nav.classList.toggle('active', nav === item));
+        document.querySelectorAll('.screen').forEach((screen) => {
+          screen.classList.toggle('active', screen.dataset.screen === item.dataset.target);
+          if (screen.dataset.screen === item.dataset.target) screen.scrollTop = 0;
+        });
+      });
+    });
+
+    document.querySelectorAll('.switch').forEach((control) => {
+      control.addEventListener('click', () => {
+        const checked = control.classList.toggle('on');
+        control.setAttribute('aria-checked', String(checked));
+      });
+    });
+
+    document.querySelectorAll('.segment button').forEach((button) => {
+      button.addEventListener('click', () => {
+        button.parentElement.querySelectorAll('button').forEach((item) => item.classList.toggle('selected', item === button));
+        showToast(`GPU 驱动：${button.textContent}`);
+      });
+    });
+
+    document.querySelectorAll('[data-toast]').forEach((control) => {
+      control.addEventListener('click', () => showToast(control.dataset.toast));
+    });
+
+    refreshIcons();
+  </script>
 </body>
 </html>

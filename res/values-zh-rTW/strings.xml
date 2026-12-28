@@ -5,12 +5,14 @@
     <string name="srceng_launcher_about">關於</string>
     <string name="srceng_launcher_about_text">\n特別感謝：\nnillerusr 製作的 port 程式\nvalve 製作的起源引擎\n\n不得用於商業用途！\n\n給作者打賞點小錢：https://new.donatepay.ru/@nillerusr\nBTC(Bitcoin): bc1qnjq92jj9uqjtafcx2zvnwd48q89hgtd6w8a6na\nXMR(Monero): 48iXvX61MU24m5VGc77rXQYKmoww3dZh6hn7mEwDaLVTfGhyBKq2teoPpeBq6xvqj4itsGh6EzNTzBty6ZDDevApCFNpsJg</string>
     <string name="srceng_launcher_launch">啟動</string>
+    <string name="srceng_launcher_set">選擇</string>
     <string name="srceng_launcher_ok">確定</string>
     <string name="srceng_launcher_error">錯誤</string>
     <string name="srceng_launcher_error_missing_obb_a">遊戲資源目錄中缺少\n</string>
     <string name="srceng_launcher_error_missing_obb_b">檔案。請檢查該路徑的檔案是否完整：</string>
     <string name="srceng_launcher_error_test_write">測試寫入失敗，所有檔案將儲存到：</string>
     <string name="srceng_launcher_error_no_permission">遊戲需要足夠的許可權才能執行。</string>
+    <string name="srceng_launcher_error_find_gameinfo">找不到遊戲資源，請檢查遊戲路徑。</string>
 
     <string name="srceng_launcher_command_args">命令列參數</string>
     <string name="srceng_launcher_env">執行環境</string>
@@ -21,6 +23,7 @@
     <string name="srceng_launcher_volume_buttons">使用音量鍵射擊</string>
     <string name="srceng_launcher_volume_buttons_desc">音量 + 鍵現已繫結至 L_TRIGGER（主射擊鍵），音量 - 鍵現已繫結至 R_TRIGGER（副射擊鍵）！！！</string>
     <string name="srceng_launcher_immersive_mode">沉浸模式</string>
+    <string name="srceng_launcher_check_updates">檢查更新</string>
     <string name="srceng_launcher_screen_resolution">固定螢幕解析度</string>
 
     <string name="srceng_game_hl2">戰慄時空 2</string>
@@ -29,11 +32,21 @@
     <string name="srceng_game_portal">傳送門</string>
 
     <string name="srceng_dir_choice_btn">設定當前目錄為遊戲資源路徑</string>
+    <string name="srceng_update">有可用更新！</string>
 
     <!-- New modern UI strings -->
     <string name="srceng_tab_games">遊戲</string>
+    <string name="srceng_tab_campaign">戰役</string>
     <string name="srceng_tab_settings">設定</string>
     <string name="srceng_tab_about">關於</string>
+    <string name="srceng_campaign_title">戰役與自訂地圖</string>
+    <string name="srceng_campaign_hint">此處顯示各遊戲 maps 目錄中的 .bsp 地圖，點選即可直接載入。</string>
+    <string name="srceng_no_maps_found">找不到自訂地圖</string>
+    <string name="srceng_no_maps_hint">請將 .bsp 檔案放入遊戲的 maps 目錄後重新開啟此頁。</string>
+    <string name="srceng_play_map">開始</string>
+    <string name="srceng_start_game">開始遊戲</string>
+    <string name="srceng_maps_count">%d 張地圖</string>
+    <string name="srceng_maps_count_one">%d 張地圖</string>
     <string name="srceng_launch_engine_default">啟動引擎（預設遊戲）</string>
     <string name="srceng_no_games_found">找不到遊戲</string>
     <string name="srceng_no_games_hint">設定正確的遊戲資源路徑以自動偵測已安裝的遊戲</string>
@@ -75,9 +88,24 @@
     <string name="srceng_config_hint">啟動遊戲前設定原生引擎參數</string>
     <string name="srceng_min_sdk">最低SDK</string>
     <string name="srceng_target_sdk">目標SDK</string>
-    <string name="srceng_section_theme">主題</string>
+    <string name="srceng_section_appearance">外觀</string>
+    <string name="srceng_ui_style">介面風格</string>
+    <string name="srceng_color_mode">色彩模式</string>
+    <string name="srceng_style_flow">靈動版面</string>
+    <string name="srceng_style_flow_desc">大標題、分組容器與懸浮導覽</string>
+    <string name="srceng_style_standard">標準版面</string>
+    <string name="srceng_style_standard_desc">動態色彩與熟悉的 Android 元件</string>
+    <string name="srceng_theme_system">跟隨系統</string>
+    <string name="srceng_theme_system_desc">跟隨裝置的亮色或暗色外觀</string>
+    <string name="srceng_theme_light">亮色</string>
+    <string name="srceng_theme_light_desc">永遠使用亮色配色</string>
     <string name="srceng_theme_dark">暗色</string>
-    <string name="srceng_theme_glass">液態玻璃</string>
-    <string name="srceng_theme_dark_desc">暗色橙調 MD3 主題</string>
-    <string name="srceng_theme_glass_desc">iOS 風格毛玻璃主題</string>
+    <string name="srceng_theme_dark_desc">永遠使用暗色配色</string>
+    <string name="srceng_refresh">重新整理</string>
+    <string name="srceng_installed">已安裝</string>
+    <string name="srceng_library_ready">遊戲已就緒</string>
+    <string name="srceng_library_setup">設定遊戲資源</string>
+    <string name="srceng_games_available">可用遊戲與模組：%d</string>
+    <string name="srceng_value_empty">未設定</string>
+    <string name="srceng_section_controls_display">控制與顯示</string>
 </resources>

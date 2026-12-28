@@ -1,14 +1,15 @@
 package me.nillerusr
 
 import android.Manifest
+import android.app.Activity
 import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.provider.Settings
-import android.net.Uri
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -18,35 +19,48 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AlertDialog
@@ -58,12 +72,16 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -73,29 +91,41 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
 import com.valvesoftware.ValveActivity2
+import com.valvesoftware.source.BuildConfig
 import com.valvesoftware.source.R
-import org.libsdl.app.SDLActivity
 import java.io.File
+import org.libsdl.app.SDLActivity
 
 // ── Game data model ────────────────────────────────────────────────
 
@@ -164,7 +194,8 @@ class LauncherActivity : ComponentActivity() {
     private var touchControls by mutableStateOf(true)
     private var immersiveMode by mutableStateOf(true)
     private var volumeButtons by mutableStateOf(false)
-    private var themeMode by mutableStateOf(ThemeMode.DARK)
+    private var uiStyle by mutableStateOf(UiStyle.FLOW)
+    private var themeMode by mutableStateOf(ThemeMode.SYSTEM)
     private var gpuDriver by mutableStateOf(GpuDriver.TURNIP)
 
     private val directoryPicker = registerForActivityResult(
@@ -193,7 +224,7 @@ class LauncherActivity : ComponentActivity() {
 
         enableEdgeToEdge()
         setContent {
-            AppTheme(themeMode = themeMode) {
+            AppTheme(uiStyle = uiStyle, themeMode = themeMode) {
                 LauncherMainScreen(
                     selectedTab = selectedTab,
                     games = detectedGames,
@@ -204,6 +235,7 @@ class LauncherActivity : ComponentActivity() {
                     touchControls = touchControls,
                     immersiveMode = immersiveMode,
                     volumeButtons = volumeButtons,
+                    uiStyle = uiStyle,
                     themeMode = themeMode,
                     gpuDriver = gpuDriver,
                     showAbout = showAbout,
@@ -214,6 +246,7 @@ class LauncherActivity : ComponentActivity() {
                     onTouchControlsChange = { touchControls = it },
                     onImmersiveModeChange = { immersiveMode = it },
                     onVolumeButtonsChange = { volumeButtons = it },
+                    onUiStyleChange = { uiStyle = it },
                     onThemeModeChange = { themeMode = it },
                     onGpuDriverChange = { gpuDriver = it },
                     onChooseDirectory = {
@@ -267,9 +300,15 @@ class LauncherActivity : ComponentActivity() {
         touchControls = preferences.getBoolean("touch_controls", true)
         immersiveMode = preferences.getBoolean("immersive_mode", true)
         volumeButtons = preferences.getBoolean("volume_buttons", false)
+        val legacyTheme = preferences.getString("theme_mode", null)
+        uiStyle = when (preferences.getString("ui_style", null)) {
+            "FLOW" -> UiStyle.FLOW
+            "MATERIAL" -> UiStyle.MATERIAL
+            else -> UiStyle.FLOW
+        }
         themeMode = try {
-            ThemeMode.valueOf(preferences.getString("theme_mode", ThemeMode.DARK.name) ?: ThemeMode.DARK.name)
-        } catch (_: Exception) { ThemeMode.DARK }
+            ThemeMode.valueOf(legacyTheme ?: ThemeMode.SYSTEM.name)
+        } catch (_: Exception) { ThemeMode.SYSTEM }
         gpuDriver = try {
             GpuDriver.valueOf(
                 preferences.getString(ValveActivity2.DRIVER_PREF_KEY, GpuDriver.TURNIP.name)
@@ -287,6 +326,7 @@ class LauncherActivity : ComponentActivity() {
             .putBoolean("touch_controls", touchControls)
             .putBoolean("immersive_mode", immersiveMode)
             .putBoolean("volume_buttons", volumeButtons)
+            .putString("ui_style", uiStyle.name)
             .putString("theme_mode", themeMode.name)
             .putString(ValveActivity2.DRIVER_PREF_KEY, gpuDriver.name)
             .apply()
@@ -516,25 +556,62 @@ class LauncherActivity : ComponentActivity() {
 
 // ── Theme ──────────────────────────────────────────────────────────
 
-enum class ThemeMode { DARK, GLASS }
+enum class UiStyle { FLOW, MATERIAL }
+
+enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
 enum class GpuDriver { SYSTEM, TURNIP }
 
+val LocalUiStyle = staticCompositionLocalOf { UiStyle.FLOW }
+
 @Composable
-fun AppTheme(themeMode: ThemeMode = ThemeMode.DARK, content: @Composable () -> Unit) {
-    val colorScheme = when (themeMode) {
-        ThemeMode.DARK -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            dynamicColorSchemeOrFallback(LocalContext.current)
-        } else {
-            srcEngDarkScheme()
+fun AppTheme(
+    uiStyle: UiStyle = UiStyle.FLOW,
+    themeMode: ThemeMode = ThemeMode.SYSTEM,
+    content: @Composable () -> Unit,
+) {
+    val darkTheme = when (themeMode) {
+        ThemeMode.SYSTEM -> isSystemInDarkTheme()
+        ThemeMode.LIGHT -> false
+        ThemeMode.DARK -> true
+    }
+    val context = LocalContext.current
+    val view = LocalView.current
+    if (!view.isInEditMode) {
+        SideEffect {
+            (context as? Activity)?.window?.let { window ->
+                WindowCompat.getInsetsController(window, view).apply {
+                    isAppearanceLightStatusBars = !darkTheme
+                    isAppearanceLightNavigationBars = !darkTheme
+                }
+            }
         }
-        ThemeMode.GLASS -> glassColorScheme()
+    }
+    val colorScheme = when (uiStyle) {
+        UiStyle.FLOW -> if (darkTheme) flowDarkScheme() else flowLightScheme()
+        UiStyle.MATERIAL -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            runCatching {
+                if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+            }.getOrElse {
+                if (darkTheme) srcEngDarkScheme() else srcEngLightScheme()
+            }
+        } else if (darkTheme) srcEngDarkScheme() else srcEngLightScheme()
+    }
+    val shapes = if (uiStyle == UiStyle.FLOW) {
+        Shapes(
+            extraSmall = RoundedCornerShape(8.dp),
+            small = RoundedCornerShape(10.dp),
+            medium = RoundedCornerShape(14.dp),
+            large = RoundedCornerShape(22.dp),
+            extraLarge = RoundedCornerShape(28.dp),
+        )
+    } else {
+        Shapes()
     }
 
-    MaterialTheme(
-        colorScheme = colorScheme,
-        content = content
-    )
+    CompositionLocalProvider(LocalUiStyle provides uiStyle) {
+        MaterialTheme(colorScheme = colorScheme, shapes = shapes, content = content)
+    }
 }
 
 private fun srcEngDarkScheme() = darkColorScheme(
@@ -556,47 +633,58 @@ private fun srcEngDarkScheme() = darkColorScheme(
     outlineVariant = Color(0xFF2A2A35),
 )
 
-@Composable
-private fun dynamicColorSchemeOrFallback(context: android.content.Context) = runCatching {
-    dynamicDarkColorScheme(context)
-}.getOrElse { srcEngDarkScheme() }
-
-// ── Glassmorphism / Liquid Glass theme ──────────────────────────────
-
-/**
- * Liquid Glass color palette. Surfaces are very transparent so the
- * colorful gradient background (applied in GlassBackground) bleeds through.
- * iOS-style light text on translucent cards.
- */
-private fun glassColorScheme() = darkColorScheme(
-    primary = Color(0xFFFFFFFF),
-    onPrimary = Color(0xFF1C1C1E),
-    primaryContainer = Color.White.copy(alpha = 0.18f),
-    onPrimaryContainer = Color.White,
-    secondary = Color(0xFF5AC8FA),
-    tertiary = Color(0xFF34C759),
-    background = Color(0xFF1A0B2E),
-    surface = Color.White.copy(alpha = 0.12f),
-    surfaceVariant = Color.White.copy(alpha = 0.08f),
-    surfaceContainer = Color.White.copy(alpha = 0.15f),
-    surfaceContainerLow = Color.White.copy(alpha = 0.10f),
-    surfaceContainerHigh = Color.White.copy(alpha = 0.22f),
-    onSurface = Color.White,
-    onSurfaceVariant = Color.White.copy(alpha = 0.70f),
-    outline = Color.White.copy(alpha = 0.30f),
-    outlineVariant = Color.White.copy(alpha = 0.15f),
-    inverseSurface = Color(0xFF2C2C2E),
-    inverseOnSurface = Color.White,
+private fun srcEngLightScheme() = lightColorScheme(
+    primary = Color(0xFFA53E00),
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFFFFDBCA),
+    onPrimaryContainer = Color(0xFF351000),
+    secondary = Color(0xFF795548),
+    tertiary = Color(0xFF2E6A8B),
+    background = Color(0xFFFFF8F5),
+    surface = Color(0xFFFFF8F5),
+    surfaceContainer = Color(0xFFF7EDE9),
+    surfaceContainerLow = Color(0xFFFCF2EE),
+    surfaceContainerHigh = Color(0xFFF1E5E0),
+    onSurface = Color(0xFF241A17),
+    onSurfaceVariant = Color(0xFF766762),
+    outline = Color(0xFFA08B83),
+    outlineVariant = Color(0xFFEADBD5),
 )
 
-/** Rich purple-blue gradient that shows through the semi-transparent glass surfaces. */
-internal fun glassGradientBrush() = Brush.verticalGradient(
-    colors = listOf(
-        Color(0xFF2D1B69),  // deep purple
-        Color(0xFF1A0B2E),  // darker purple
-        Color(0xFF0D1B3E),  // midnight blue
-        Color(0xFF1A0B2E),  // back to purple
-    )
+private fun flowLightScheme() = lightColorScheme(
+    primary = Color(0xFF347FF0),
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFFDCE8FF),
+    onPrimaryContainer = Color(0xFF0A3267),
+    secondary = Color(0xFF596579),
+    tertiary = Color(0xFF23884C),
+    background = Color(0xFFF6F6F6),
+    surface = Color(0xFFF6F6F6),
+    surfaceContainer = Color.White,
+    surfaceContainerLow = Color.White,
+    surfaceContainerHigh = Color(0xFFEDEDED),
+    onSurface = Color(0xFF121212),
+    onSurfaceVariant = Color(0xFF747474),
+    outline = Color(0xFFB7B7B7),
+    outlineVariant = Color(0xFFE7E7E7),
+)
+
+private fun flowDarkScheme() = darkColorScheme(
+    primary = Color(0xFF73A9FF),
+    onPrimary = Color(0xFF002E68),
+    primaryContainer = Color(0xFF19335D),
+    onPrimaryContainer = Color(0xFFDCE8FF),
+    secondary = Color(0xFFB7C4DB),
+    tertiary = Color(0xFF75DC9B),
+    background = Color(0xFF090A0B),
+    surface = Color(0xFF090A0B),
+    surfaceContainer = Color(0xFF181A1C),
+    surfaceContainerLow = Color(0xFF141618),
+    surfaceContainerHigh = Color(0xFF222529),
+    onSurface = Color(0xFFF4F4F2),
+    onSurfaceVariant = Color(0xFFA1A4A8),
+    outline = Color(0xFF686B70),
+    outlineVariant = Color(0xFF292C30),
 )
 
 // ── Main screen ─────────────────────────────────────────────────────
@@ -613,6 +701,7 @@ private fun LauncherMainScreen(
     touchControls: Boolean,
     immersiveMode: Boolean,
     volumeButtons: Boolean,
+    uiStyle: UiStyle,
     themeMode: ThemeMode,
     gpuDriver: GpuDriver,
     showAbout: Boolean,
@@ -623,6 +712,7 @@ private fun LauncherMainScreen(
     onTouchControlsChange: (Boolean) -> Unit,
     onImmersiveModeChange: (Boolean) -> Unit,
     onVolumeButtonsChange: (Boolean) -> Unit,
+    onUiStyleChange: (UiStyle) -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
     onGpuDriverChange: (GpuDriver) -> Unit,
     onChooseDirectory: () -> Unit,
@@ -632,53 +722,127 @@ private fun LauncherMainScreen(
     onAbout: () -> Unit,
     onDismissAbout: () -> Unit,
 ) {
+    val fluidLayout = uiStyle == UiStyle.FLOW
+    val topBarBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
+        modifier = if (fluidLayout) Modifier.nestedScroll(topBarBehavior.nestedScrollConnection) else Modifier,
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(stringResource(R.string.srceng_app_name), fontWeight = FontWeight.Bold)
-                        Text(
-                            stringResource(R.string.srceng_launcher_subtitle),
-                            style = MaterialTheme.typography.labelSmall
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainer
+            if (fluidLayout) {
+                LargeTopAppBar(
+                    scrollBehavior = topBarBehavior,
+                    title = {
+                        Column {
+                            Text(
+                                stringResource(R.string.srceng_app_name),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                stringResource(if (selectedTab == Tab.GAMES) R.string.srceng_game_library else selectedTab.labelRes),
+                                style = MaterialTheme.typography.headlineLarge,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    },
+                    actions = {
+                        if (selectedTab == Tab.GAMES || selectedTab == Tab.CAMPAIGN) {
+                            IconButton(onClick = onRefreshGames) {
+                                Icon(Icons.Filled.Refresh, stringResource(R.string.srceng_refresh))
+                            }
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.background
+                    )
                 )
-            )
+            } else {
+                TopAppBar(
+                    title = {
+                        Column {
+                            Text(stringResource(selectedTab.labelRes), fontWeight = FontWeight.Bold)
+                            Text(
+                                stringResource(R.string.srceng_app_name),
+                                style = MaterialTheme.typography.labelSmall
+                            )
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainer
+                    )
+                )
+            }
         },
         bottomBar = {
-            NavigationBar(
-                containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                contentColor = MaterialTheme.colorScheme.onSurface
-            ) {
-                Tab.entries.forEach { tab ->
-                    NavigationBarItem(
-                        selected = selectedTab == tab,
-                        onClick = { onTabSelected(tab) },
-                        icon = {
-                            Icon(tab.icon, contentDescription = stringResource(tab.labelRes))
-                        },
-                        label = { Text(stringResource(tab.labelRes)) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = MaterialTheme.colorScheme.primary,
-                            selectedTextColor = MaterialTheme.colorScheme.primary,
-                            indicatorColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
-                        )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(
+                        if (fluidLayout) Color.Transparent else MaterialTheme.colorScheme.surfaceContainer
                     )
-                }
+                    .navigationBarsPadding()
+                    .padding(horizontal = if (fluidLayout) 16.dp else 0.dp, vertical = if (fluidLayout) 8.dp else 0.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                if (fluidLayout) {
+                    Surface(
+                        shape = RoundedCornerShape(28.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        shadowElevation = 6.dp,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(Modifier.padding(6.dp)) {
+                            Tab.entries.forEach { tab ->
+                                val selected = selectedTab == tab
+                                val tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                Column(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(22.dp))
+                                        .background(if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
+                                        .selectable(selected = selected, role = Role.Tab, onClick = { onTabSelected(tab) })
+                                        .heightIn(min = 62.dp)
+                                        .padding(horizontal = 4.dp, vertical = 8.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Center
+                                ) {
+                                    Icon(tab.icon, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
+                                    Spacer(Modifier.height(3.dp))
+                                    Text(stringResource(tab.labelRes), style = MaterialTheme.typography.labelSmall, color = tint, textAlign = TextAlign.Center)
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    NavigationBar(
+                        modifier = Modifier.fillMaxWidth(),
+                        windowInsets = WindowInsets(0, 0, 0, 0),
+                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        contentColor = MaterialTheme.colorScheme.onSurface
+                    ) {
+                        Tab.entries.forEach { tab ->
+                            NavigationBarItem(
+                                selected = selectedTab == tab,
+                                onClick = { onTabSelected(tab) },
+                                icon = { Icon(tab.icon, contentDescription = stringResource(tab.labelRes)) },
+                                label = { Text(stringResource(tab.labelRes), textAlign = TextAlign.Center) },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = MaterialTheme.colorScheme.primary,
+                                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                                    indicatorColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (fluidLayout) 0.72f else 0.4f)
+                                )
+                            )
+                        }
+                    }
+                    }
             }
         }
     ) { innerPadding ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .then(
-                    if (themeMode == ThemeMode.GLASS) Modifier.background(glassGradientBrush())
-                    else Modifier.background(MaterialTheme.colorScheme.background)
-                )
+                .background(MaterialTheme.colorScheme.background)
         ) {
             AnimatedContent(
                 targetState = selectedTab,
@@ -687,43 +851,45 @@ private fun LauncherMainScreen(
                     .fillMaxSize()
                     .padding(innerPadding)
             ) { tab ->
-            when (tab) {
-                Tab.GAMES -> GamesScreen(
-                    games = games,
-                    gamePath = gamePath,
-                    onRefresh = onRefreshGames,
-                    onLaunch = { dir -> onLaunch(dir) },
-                    onChooseDirectory = onChooseDirectory
-                )
-                Tab.CAMPAIGN -> CampaignScreen(
-                    maps = maps,
-                    gamePath = gamePath,
-                    onRefresh = onRefreshGames,
-                    onPlayMap = onPlayMap,
-                    onChooseDirectory = onChooseDirectory
-                )
-                Tab.SETTINGS -> SettingsScreen(
-                    commandLine = commandLine,
-                    environment = environment,
-                    gamePath = gamePath,
-                    touchControls = touchControls,
-                    immersiveMode = immersiveMode,
-                    volumeButtons = volumeButtons,
-                    gpuDriver = gpuDriver,
-                    onCommandLineChange = onCommandLineChange,
-                    onEnvironmentChange = onEnvironmentChange,
-                    onGamePathChange = onGamePathChange,
-                    onTouchControlsChange = onTouchControlsChange,
-                    onImmersiveModeChange = onImmersiveModeChange,
-                    onVolumeButtonsChange = onVolumeButtonsChange,
-                    onChooseDirectory = onChooseDirectory,
-                    onThemeModeChange = onThemeModeChange,
-                    onGpuDriverChange = onGpuDriverChange,
-                    themeMode = themeMode,
-                    onLaunch = { onLaunch(null) }
-                )
-                Tab.ABOUT -> AboutPage(onAbout = onAbout, onDismissAbout = onDismissAbout)
-            }
+                when (tab) {
+                    Tab.GAMES -> GamesScreen(
+                        games = games,
+                        gamePath = gamePath,
+                        onRefresh = onRefreshGames,
+                        onLaunch = { dir -> onLaunch(dir) },
+                        onChooseDirectory = onChooseDirectory
+                    )
+                    Tab.CAMPAIGN -> CampaignScreen(
+                        maps = maps,
+                        gamePath = gamePath,
+                        onRefresh = onRefreshGames,
+                        onPlayMap = onPlayMap,
+                        onChooseDirectory = onChooseDirectory
+                    )
+                    Tab.SETTINGS -> SettingsScreen(
+                        commandLine = commandLine,
+                        environment = environment,
+                        gamePath = gamePath,
+                        touchControls = touchControls,
+                        immersiveMode = immersiveMode,
+                        volumeButtons = volumeButtons,
+                        uiStyle = uiStyle,
+                        gpuDriver = gpuDriver,
+                        onCommandLineChange = onCommandLineChange,
+                        onEnvironmentChange = onEnvironmentChange,
+                        onGamePathChange = onGamePathChange,
+                        onTouchControlsChange = onTouchControlsChange,
+                        onImmersiveModeChange = onImmersiveModeChange,
+                        onVolumeButtonsChange = onVolumeButtonsChange,
+                        onUiStyleChange = onUiStyleChange,
+                        onChooseDirectory = onChooseDirectory,
+                        onThemeModeChange = onThemeModeChange,
+                        onGpuDriverChange = onGpuDriverChange,
+                        themeMode = themeMode,
+                        onLaunch = { onLaunch(null) }
+                    )
+                    Tab.ABOUT -> AboutPage(onAbout = onAbout)
+                }
             }
         }
     }
@@ -747,99 +913,187 @@ private fun GamesScreen(
         onRefresh()
     }
 
-    if (games.isEmpty()) {
-        // Empty state
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(32.dp),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally
+    val fluid = LocalUiStyle.current == UiStyle.FLOW
+    val installed = games.filter { it.isInstalled }
+    val unavailable = games.filterNot { it.isInstalled }
+
+    if (fluid) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(0.dp)
         ) {
-            Icon(
-                imageVector = Icons.Filled.Home,
-                contentDescription = null,
-                modifier = Modifier.size(72.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-            )
-            Spacer(Modifier.height(16.dp))
-            Text(
-                text = stringResource(R.string.srceng_no_games_found),
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = stringResource(R.string.srceng_no_games_hint),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center
-            )
-            Spacer(Modifier.height(24.dp))
-            FilledTonalButton(onClick = onChooseDirectory) {
-                Icon(Icons.Filled.Home, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.srceng_choose_directory))
+            item {
+                LibraryStatus(installedCount = installed.size, gamePath = gamePath, onChooseDirectory = onChooseDirectory)
             }
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = stringResource(R.string.srceng_current_path, gamePath),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth()
-            )
+            if (games.isEmpty()) {
+                item {
+                    Spacer(Modifier.height(16.dp))
+                    EmptyLibrary(
+                        icon = Icons.Filled.Home,
+                        title = stringResource(R.string.srceng_no_games_found),
+                        hint = stringResource(R.string.srceng_no_games_hint),
+                        onChooseDirectory = onChooseDirectory
+                    )
+                }
+            }
+            if (installed.isNotEmpty()) {
+                item { SectionHeader(R.string.srceng_installed, Icons.Filled.PlayArrow) }
+                itemsIndexed(installed, key = { _, game -> game.id }) { index, game ->
+                    GroupedRowSurface(index, installed.size) {
+                        FluidGameRow(game = game, onLaunch = { onLaunch(game.directory) })
+                    }
+                }
+            }
+            if (unavailable.isNotEmpty()) {
+                item { SectionHeader(R.string.srceng_not_found, Icons.Filled.Info) }
+                itemsIndexed(unavailable, key = { _, game -> game.id }) { index, game ->
+                    GroupedRowSurface(index, unavailable.size) {
+                        FluidGameRow(game = game, onLaunch = { onLaunch(game.directory) })
+                    }
+                }
+            }
+            item {
+                Spacer(Modifier.height(16.dp))
+                SettingsCard {
+                    PreferenceRow(
+                        icon = Icons.Filled.Home,
+                        title = stringResource(R.string.srceng_change_path),
+                        description = gamePath,
+                        onClick = onChooseDirectory
+                    )
+                }
+            }
         }
         return
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 16.dp, vertical = 12.dp)
+    LazyVerticalGrid(
+        modifier = Modifier.fillMaxSize(),
+        columns = GridCells.Adaptive(minSize = 160.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
     ) {
-        // Section header
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = stringResource(R.string.srceng_game_library),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
-            )
-            TextButton(onClick = onChooseDirectory) {
-                Text(stringResource(R.string.srceng_change_path))
-            }
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            LibraryStatus(installedCount = installed.size, gamePath = gamePath, onChooseDirectory = onChooseDirectory)
         }
-
-        Spacer(Modifier.height(4.dp))
-
-        Text(
-            text = stringResource(R.string.srceng_current_path, gamePath),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-
-        Spacer(Modifier.height(12.dp))
-
-        LazyVerticalGrid(
-            columns = GridCells.Adaptive(minSize = 160.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            contentPadding = PaddingValues(bottom = 8.dp)
-        ) {
-            items(games, key = { it.id }) { game ->
-                GameCard(
-                    game = game,
-                    onLaunch = { onLaunch(game.directory) }
+        if (games.isEmpty()) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                EmptyLibrary(
+                    icon = Icons.Filled.Home,
+                    title = stringResource(R.string.srceng_no_games_found),
+                    hint = stringResource(R.string.srceng_no_games_hint),
+                    onChooseDirectory = onChooseDirectory
                 )
             }
+        } else {
+            items(games, key = { it.id }) { game ->
+                GameCard(game = game, onLaunch = { onLaunch(game.directory) })
+            }
+        }
+    }
+}
+
+@Composable
+private fun LibraryStatus(installedCount: Int, gamePath: String, onChooseDirectory: () -> Unit) {
+    val ready = installedCount > 0
+    Surface(
+        color = if (ready) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
+        shape = MaterialTheme.shapes.large,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(Modifier.padding(20.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    if (ready) Icons.Filled.CheckCircle else Icons.Filled.Home,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(28.dp)
+                )
+                Spacer(Modifier.width(12.dp))
+                Text(
+                    stringResource(if (ready) R.string.srceng_library_ready else R.string.srceng_library_setup),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            Spacer(Modifier.height(12.dp))
+            Text(
+                stringResource(R.string.srceng_games_available, installedCount),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(gamePath, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            TextButton(onClick = onChooseDirectory, contentPadding = PaddingValues(top = 8.dp)) {
+                Text(stringResource(R.string.srceng_change_path))
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, modifier = Modifier.size(18.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun EmptyLibrary(icon: ImageVector, title: String, hint: String, onChooseDirectory: () -> Unit) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = MaterialTheme.shapes.large,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(Modifier.padding(horizontal = 24.dp, vertical = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = RoundedCornerShape(22.dp)) {
+                Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(20.dp).size(32.dp))
+            }
+            Spacer(Modifier.height(20.dp))
+            Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(8.dp))
+            Text(hint, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(20.dp))
+            Button(onClick = onChooseDirectory) { Text(stringResource(R.string.srceng_choose_directory), textAlign = TextAlign.Center) }
+        }
+    }
+}
+
+@Composable
+private fun FluidGameRow(game: GameInfo, onLaunch: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(enabled = game.isInstalled, onClick = onLaunch)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        GameBadge(name = game.name, isInstalled = game.isInstalled, size = 48)
+        Spacer(Modifier.width(14.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = game.name,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = if (!game.isInstalled) stringResource(R.string.srceng_not_found) else if (game.isMod) stringResource(R.string.srceng_mod_label) else game.directory,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Spacer(Modifier.width(10.dp))
+        FilledTonalButton(
+            onClick = onLaunch,
+            enabled = game.isInstalled,
+            contentPadding = PaddingValues(horizontal = 13.dp, vertical = 9.dp)
+        ) {
+            Icon(
+                Icons.Filled.PlayArrow,
+                contentDescription = stringResource(R.string.srceng_launcher_launch),
+                modifier = Modifier.size(19.dp)
+            )
         }
     }
 }
@@ -929,21 +1183,21 @@ private fun GameCard(
 }
 
 @Composable
-private fun GameBadge(name: String, isInstalled: Boolean) {
+private fun GameBadge(name: String, isInstalled: Boolean, size: Int = 64) {
     val initials = name.split(" ").take(2).mapNotNull { it.firstOrNull()?.uppercase() }.joinToString("")
     val color = if (isInstalled) MaterialTheme.colorScheme.primary
                 else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
 
     Box(
         modifier = Modifier
-            .size(64.dp)
+            .size(size.dp)
             .clip(CircleShape)
             .background(if (isInstalled) color.copy(alpha = 0.15f) else MaterialTheme.colorScheme.surfaceVariant),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = initials.ifEmpty { "?" },
-            style = MaterialTheme.typography.headlineSmall,
+            style = if (size < 64) MaterialTheme.typography.titleMedium else MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
             color = color
         )
@@ -962,99 +1216,82 @@ private fun CampaignScreen(
 ) {
     LaunchedEffect(gamePath) { onRefresh() }
 
-    if (maps.isEmpty()) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(32.dp),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Icon(
-                imageVector = Icons.Filled.Star,
-                contentDescription = null,
-                modifier = Modifier.size(72.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-            )
-            Spacer(Modifier.height(16.dp))
-            Text(
-                text = stringResource(R.string.srceng_no_maps_found),
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = stringResource(R.string.srceng_no_maps_hint),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center
-            )
-            Spacer(Modifier.height(24.dp))
-            FilledTonalButton(onClick = onChooseDirectory) {
-                Icon(Icons.Filled.Home, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.srceng_choose_directory))
-            }
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = stringResource(R.string.srceng_current_path, gamePath),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
-        return
-    }
-
+    val fluid = LocalUiStyle.current == UiStyle.FLOW
     LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        contentPadding = PaddingValues(bottom = 16.dp)
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(if (fluid) 0.dp else 8.dp)
     ) {
         item {
-            Text(
-                text = stringResource(R.string.srceng_campaign_title),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
-            )
+            Surface(
+                color = MaterialTheme.colorScheme.primaryContainer,
+                shape = MaterialTheme.shapes.large,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(Modifier.padding(20.dp)) {
+                    Text(
+                        stringResource(if (maps.size == 1) R.string.srceng_maps_count_one else R.string.srceng_maps_count, maps.size),
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(stringResource(R.string.srceng_campaign_hint), style = MaterialTheme.typography.bodySmall)
+                    Spacer(Modifier.height(12.dp))
+                    TextButton(onClick = onChooseDirectory, contentPadding = PaddingValues(0.dp)) {
+                        Icon(Icons.Filled.Home, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.srceng_change_path))
+                    }
+                }
+            }
         }
-        item {
-            Text(
-                text = stringResource(R.string.srceng_campaign_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+        if (maps.isEmpty()) {
+            item {
+                Spacer(Modifier.height(16.dp))
+                EmptyLibrary(
+                    icon = Icons.Filled.Star,
+                    title = stringResource(R.string.srceng_no_maps_found),
+                    hint = stringResource(R.string.srceng_no_maps_hint),
+                    onChooseDirectory = onChooseDirectory
+                )
+            }
         }
-
         maps.groupBy { it.gameDir }.forEach { (gameDir, gameMaps) ->
             item(key = "hdr_$gameDir") {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(top = 12.dp, bottom = 2.dp)
+                    modifier = Modifier.padding(start = 8.dp, top = 24.dp, bottom = 10.dp)
                 ) {
-                    Icon(
-                        Icons.Filled.PlayArrow,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                    Spacer(Modifier.width(8.dp))
                     Text(
-                        text = gameMaps.first().gameName,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.primary
+                        gameMaps.first().gameName,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        stringResource(if (gameMaps.size == 1) R.string.srceng_maps_count_one else R.string.srceng_maps_count, gameMaps.size),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(start = 12.dp)
                     )
                 }
             }
-
-            gameMaps.forEach { map ->
-                item(key = "${map.gameDir}/${map.name}") {
+            itemsIndexed(gameMaps, key = { _, map -> "${map.gameDir}/${map.name}" }) { index, map ->
+                if (fluid) {
+                    GroupedRowSurface(index, gameMaps.size) {
+                        PreferenceRow(
+                            icon = Icons.Filled.Star,
+                            title = map.name,
+                            description = "${map.gameDir}/maps",
+                            onClick = { onPlayMap(map) },
+                            trailing = {
+                                IconButton(onClick = { onPlayMap(map) }) {
+                                    Icon(Icons.Filled.PlayArrow, stringResource(R.string.srceng_play_map), tint = MaterialTheme.colorScheme.primary)
+                                }
+                            }
+                        )
+                    }
+                } else {
                     MapRow(map = map, onPlay = { onPlayMap(map) })
                 }
             }
@@ -1101,16 +1338,11 @@ private fun MapRow(map: MapInfo, onPlay: () -> Unit) {
                 )
             }
             Spacer(Modifier.width(12.dp))
-            Button(
+            FilledTonalButton(
                 onClick = onPlay,
-                shape = RoundedCornerShape(10.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary
-                )
+                contentPadding = PaddingValues(12.dp)
             ) {
-                Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(stringResource(R.string.srceng_play_map), maxLines = 1)
+                Icon(Icons.Filled.PlayArrow, contentDescription = stringResource(R.string.srceng_play_map), modifier = Modifier.size(20.dp))
             }
         }
     }
@@ -1126,6 +1358,7 @@ private fun SettingsScreen(
     touchControls: Boolean,
     immersiveMode: Boolean,
     volumeButtons: Boolean,
+    uiStyle: UiStyle,
     themeMode: ThemeMode,
     gpuDriver: GpuDriver,
     onCommandLineChange: (String) -> Unit,
@@ -1134,6 +1367,7 @@ private fun SettingsScreen(
     onTouchControlsChange: (Boolean) -> Unit,
     onImmersiveModeChange: (Boolean) -> Unit,
     onVolumeButtonsChange: (Boolean) -> Unit,
+    onUiStyleChange: (UiStyle) -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
     onGpuDriverChange: (GpuDriver) -> Unit,
     onChooseDirectory: () -> Unit,
@@ -1146,6 +1380,37 @@ private fun SettingsScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         contentPadding = PaddingValues(bottom = 16.dp)
     ) {
+        // ── Appearance section ───────────────────────────────────────
+        item {
+            SectionHeader(R.string.srceng_section_appearance, Icons.Filled.Star)
+        }
+
+        item {
+            SettingsCard(padded = true) {
+                Text(
+                    text = stringResource(R.string.srceng_ui_style),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Spacer(Modifier.height(6.dp))
+                UiStyleSelector(currentStyle = uiStyle, onStyleChange = onUiStyleChange)
+                HorizontalDivider(
+                    color = MaterialTheme.colorScheme.outlineVariant,
+                    modifier = Modifier.padding(vertical = 12.dp)
+                )
+                Text(
+                    text = stringResource(R.string.srceng_color_mode),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Spacer(Modifier.height(6.dp))
+                ThemeSelector(
+                    currentTheme = themeMode,
+                    onThemeChange = onThemeModeChange
+                )
+            }
+        }
+
         // ── Launch section ──────────────────────────────────────────
         item {
             SectionHeader(R.string.srceng_section_launch, Icons.Filled.PlayArrow)
@@ -1153,32 +1418,47 @@ private fun SettingsScreen(
 
         item {
             SettingsCard {
-                OutlinedTextField(
-                    value = commandLine,
-                    onValueChange = onCommandLineChange,
-                    label = { Text(stringResource(R.string.srceng_launcher_command_args)) },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text)
-                )
-                Spacer(Modifier.height(8.dp))
-                OutlinedTextField(
-                    value = environment,
-                    onValueChange = onEnvironmentChange,
-                    label = { Text(stringResource(R.string.srceng_launcher_env)) },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text)
-                )
+                if (uiStyle == UiStyle.FLOW) {
+                    EditablePreferenceRow(
+                        title = stringResource(R.string.srceng_launcher_command_args),
+                        value = commandLine,
+                        onValueChange = onCommandLineChange
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(start = 64.dp))
+                    EditablePreferenceRow(
+                        title = stringResource(R.string.srceng_launcher_env),
+                        value = environment,
+                        onValueChange = onEnvironmentChange
+                    )
+                } else {
+                    OutlinedTextField(
+                        value = commandLine,
+                        onValueChange = onCommandLineChange,
+                        label = { Text(stringResource(R.string.srceng_launcher_command_args)) },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text)
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = environment,
+                        onValueChange = onEnvironmentChange,
+                        label = { Text(stringResource(R.string.srceng_launcher_env)) },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text)
+                    )
+                }
                 Spacer(Modifier.height(12.dp))
                 FilledTonalButton(
                     onClick = onLaunch,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = if (uiStyle == UiStyle.FLOW) 16.dp else 0.dp)
                 ) {
                     Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.srceng_launch_engine_default))
+                    Text(stringResource(R.string.srceng_launch_engine_default), textAlign = TextAlign.Center)
                 }
+                if (uiStyle == UiStyle.FLOW) Spacer(Modifier.height(16.dp))
             }
         }
 
@@ -1189,29 +1469,44 @@ private fun SettingsScreen(
 
         item {
             SettingsCard {
-                OutlinedTextField(
-                    value = gamePath,
-                    onValueChange = onGamePathChange,
-                    label = { Text(stringResource(R.string.srceng_launcher_game_path)) },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text)
-                )
-                Spacer(Modifier.height(8.dp))
-                FilledTonalButton(
-                    onClick = onChooseDirectory,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Icon(Icons.Filled.Home, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.srceng_browse))
+                if (uiStyle == UiStyle.FLOW) {
+                    EditablePreferenceRow(
+                        title = stringResource(R.string.srceng_launcher_game_path),
+                        value = gamePath,
+                        onValueChange = onGamePathChange
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(start = 64.dp))
+                    PreferenceRow(
+                        icon = Icons.Filled.Home,
+                        title = stringResource(R.string.srceng_browse),
+                        description = stringResource(R.string.srceng_choose_location),
+                        onClick = onChooseDirectory
+                    )
+                } else {
+                    OutlinedTextField(
+                        value = gamePath,
+                        onValueChange = onGamePathChange,
+                        label = { Text(stringResource(R.string.srceng_launcher_game_path)) },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text)
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    FilledTonalButton(
+                        onClick = onChooseDirectory,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Filled.Home, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.srceng_browse))
+                }
                 }
             }
         }
 
         // ── Controls section ────────────────────────────────────────
         item {
-            SectionHeader(R.string.srceng_section_controls, Icons.Filled.Build)
+            SectionHeader(if (uiStyle == UiStyle.FLOW) R.string.srceng_section_controls_display else R.string.srceng_section_controls, Icons.Filled.Build)
         }
 
         item {
@@ -1229,23 +1524,35 @@ private fun SettingsScreen(
                     checked = volumeButtons,
                     onCheckedChange = onVolumeButtonsChange
                 )
+                if (uiStyle == UiStyle.FLOW) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    SettingsSwitch(
+                        label = stringResource(R.string.srceng_launcher_immersive_mode),
+                        description = stringResource(R.string.srceng_immersive_mode_desc),
+                        checked = immersiveMode,
+                        onCheckedChange = onImmersiveModeChange
+                    )
+                }
             }
         }
 
-        // ── Display section ─────────────────────────────────────────
-        item {
-            SectionHeader(R.string.srceng_section_display, Icons.Filled.Star)
-        }
-
-        item {
-            SettingsCard {
-                SettingsSwitch(
-                    label = stringResource(R.string.srceng_launcher_immersive_mode),
-                    description = stringResource(R.string.srceng_immersive_mode_desc),
-                    checked = immersiveMode,
-                    onCheckedChange = onImmersiveModeChange
-                )
+        if (uiStyle != UiStyle.FLOW) {
+            // ── Display section ─────────────────────────────────────────
+            item {
+                SectionHeader(R.string.srceng_section_display, Icons.Filled.Star)
             }
+
+            item {
+                SettingsCard {
+                    SettingsSwitch(
+                        label = stringResource(R.string.srceng_launcher_immersive_mode),
+                        description = stringResource(R.string.srceng_immersive_mode_desc),
+                        checked = immersiveMode,
+                        onCheckedChange = onImmersiveModeChange
+                    )
+                }
+            }
+
         }
 
         // ── Graphics / GPU driver section ───────────────────────────
@@ -1258,20 +1565,6 @@ private fun SettingsScreen(
                 GpuDriverSelector(
                     currentDriver = gpuDriver,
                     onDriverChange = onGpuDriverChange
-                )
-            }
-        }
-
-        // ── Theme section ────────────────────────────────────────────
-        item {
-            SectionHeader(R.string.srceng_section_theme, Icons.Filled.Star)
-        }
-
-        item {
-            SettingsCard {
-                ThemeSelector(
-                    currentTheme = themeMode,
-                    onThemeChange = onThemeModeChange
                 )
             }
         }
@@ -1298,7 +1591,96 @@ private fun SettingsScreen(
 // ── Settings widgets ────────────────────────────────────────────────
 
 @Composable
+private fun GroupedRowSurface(index: Int, count: Int, content: @Composable () -> Unit) {
+    val top = if (index == 0) 22.dp else 0.dp
+    val bottom = if (index == count - 1) 22.dp else 0.dp
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        shape = RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column {
+            content()
+            if (index < count - 1) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(start = 72.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun PreferenceRow(
+    icon: ImageVector,
+    title: String,
+    description: String,
+    onClick: () -> Unit,
+    trailing: @Composable () -> Unit = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = RoundedCornerShape(12.dp)) {
+            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(10.dp).size(20.dp))
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+            if (description.isNotBlank()) {
+                Spacer(Modifier.height(3.dp))
+                Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        Spacer(Modifier.width(8.dp))
+        trailing()
+    }
+}
+
+@Composable
+private fun EditablePreferenceRow(title: String, value: String, onValueChange: (String) -> Unit) {
+    var editing by rememberSaveable { mutableStateOf(false) }
+    var draft by rememberSaveable { mutableStateOf("") }
+    PreferenceRow(
+        icon = Icons.Filled.Edit,
+        title = title,
+        description = value.ifBlank { stringResource(R.string.srceng_value_empty) },
+        onClick = { draft = value; editing = true }
+    )
+    if (editing) {
+        AlertDialog(
+            onDismissRequest = { editing = false },
+            title = { Text(title) },
+            text = {
+                OutlinedTextField(
+                    value = draft,
+                    onValueChange = { draft = it },
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { onValueChange(draft); editing = false }) { Text(stringResource(R.string.srceng_launcher_ok)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { editing = false }) { Text(stringResource(R.string.srceng_cancel)) }
+            }
+        )
+    }
+}
+
+@Composable
 private fun SectionHeader(titleRes: Int, icon: ImageVector) {
+    if (LocalUiStyle.current == UiStyle.FLOW) {
+        Text(
+            text = stringResource(titleRes),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 8.dp, top = 16.dp, bottom = 8.dp)
+        )
+        return
+    }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
@@ -1320,15 +1702,17 @@ private fun SectionHeader(titleRes: Int, icon: ImageVector) {
 }
 
 @Composable
-private fun SettingsCard(content: @Composable () -> Unit) {
+private fun SettingsCard(padded: Boolean = false, content: @Composable () -> Unit) {
+    val fluidLayout = LocalUiStyle.current == UiStyle.FLOW
     Card(
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+            containerColor = if (fluidLayout) MaterialTheme.colorScheme.surfaceContainer
+            else MaterialTheme.colorScheme.surfaceContainerLow
         ),
-        shape = RoundedCornerShape(16.dp),
+        shape = if (fluidLayout) MaterialTheme.shapes.large else RoundedCornerShape(16.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(modifier = Modifier.padding(if (fluidLayout && !padded) 0.dp else 16.dp)) {
             content()
         }
     }
@@ -1341,10 +1725,12 @@ private fun SettingsSwitch(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
 ) {
+    val fluid = LocalUiStyle.current == UiStyle.FLOW
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp),
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
+            .padding(horizontal = if (fluid) 16.dp else 0.dp, vertical = if (fluid) 16.dp else 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
@@ -1362,41 +1748,121 @@ private fun SettingsSwitch(
         Spacer(Modifier.width(12.dp))
         Switch(
             checked = checked,
-            onCheckedChange = onCheckedChange,
+            onCheckedChange = null,
             colors = SwitchDefaults.colors(
-                checkedThumbColor = MaterialTheme.colorScheme.primary,
-                checkedTrackColor = MaterialTheme.colorScheme.primaryContainer
+                checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                checkedTrackColor = MaterialTheme.colorScheme.primary
             )
         )
     }
 }
 
-// ── Theme Selector ──────────────────────────────────────────────────
+// ── Appearance selectors ────────────────────────────────────────────
+
+@Composable
+private fun UiStyleSelector(
+    currentStyle: UiStyle,
+    onStyleChange: (UiStyle) -> Unit,
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        UiStyle.entries.forEach { style ->
+            val selected = currentStyle == style
+            val flow = style == UiStyle.FLOW
+            val title = stringResource(if (flow) R.string.srceng_style_flow else R.string.srceng_style_standard)
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(16.dp))
+                    .border(if (selected) 2.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))
+                    .selectable(selected = selected, role = Role.RadioButton, onClick = { onStyleChange(style) })
+                    .padding(12.dp)
+            ) {
+                LayoutThumbnail(flow)
+                Spacer(Modifier.height(10.dp))
+                Text(title, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    stringResource(if (flow) R.string.srceng_style_flow_desc else R.string.srceng_style_standard_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun LayoutThumbnail(flow: Boolean) {
+    Column(
+        Modifier.fillMaxWidth().height(112.dp).clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.background).padding(8.dp),
+        verticalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        Box(Modifier.fillMaxWidth(if (flow) 0.65f else 0.85f).height(if (flow) 12.dp else 6.dp).background(MaterialTheme.colorScheme.primary, RoundedCornerShape(3.dp)))
+        Spacer(Modifier.height(2.dp))
+        if (flow) {
+            repeat(3) {
+                Box(Modifier.fillMaxWidth().weight(1f).background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(4.dp)))
+            }
+        } else {
+            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                repeat(2) {
+                    Box(Modifier.weight(1f).fillMaxSize().background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(6.dp)))
+                }
+            }
+        }
+        Box(Modifier.fillMaxWidth(if (flow) 0.8f else 1f).height(9.dp).align(Alignment.CenterHorizontally).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.4f), RoundedCornerShape(if (flow) 8.dp else 1.dp)))
+    }
+}
 
 @Composable
 private fun ThemeSelector(
     currentTheme: ThemeMode,
     onThemeChange: (ThemeMode) -> Unit,
 ) {
+    if (LocalUiStyle.current == UiStyle.FLOW) {
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.background).padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            ThemeMode.entries.forEach { mode ->
+                val title = stringResource(when (mode) {
+                    ThemeMode.SYSTEM -> R.string.srceng_theme_system
+                    ThemeMode.LIGHT -> R.string.srceng_theme_light
+                    ThemeMode.DARK -> R.string.srceng_theme_dark
+                })
+                Box(
+                    Modifier.weight(1f).clip(RoundedCornerShape(10.dp))
+                        .background(if (currentTheme == mode) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
+                        .selectable(selected = currentTheme == mode, role = Role.RadioButton, onClick = { onThemeChange(mode) })
+                        .heightIn(min = 48.dp).padding(horizontal = 6.dp, vertical = 10.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(title, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
+                }
+            }
+        }
+        return
+    }
     Column {
+        ThemeOption(
+            title = stringResource(R.string.srceng_theme_system),
+            description = stringResource(R.string.srceng_theme_system_desc),
+            selected = currentTheme == ThemeMode.SYSTEM,
+            onClick = { onThemeChange(ThemeMode.SYSTEM) }
+        )
+        Spacer(Modifier.height(6.dp))
+        ThemeOption(
+            title = stringResource(R.string.srceng_theme_light),
+            description = stringResource(R.string.srceng_theme_light_desc),
+            selected = currentTheme == ThemeMode.LIGHT,
+            onClick = { onThemeChange(ThemeMode.LIGHT) }
+        )
+        Spacer(Modifier.height(6.dp))
         ThemeOption(
             title = stringResource(R.string.srceng_theme_dark),
             description = stringResource(R.string.srceng_theme_dark_desc),
             selected = currentTheme == ThemeMode.DARK,
             onClick = { onThemeChange(ThemeMode.DARK) }
-        )
-        if (currentTheme == ThemeMode.GLASS) {
-            HorizontalDivider(
-                color = MaterialTheme.colorScheme.outlineVariant,
-                modifier = Modifier.padding(vertical = 4.dp)
-            )
-        }
-        Spacer(Modifier.height(8.dp))
-        ThemeOption(
-            title = stringResource(R.string.srceng_theme_glass),
-            description = stringResource(R.string.srceng_theme_glass_desc),
-            selected = currentTheme == ThemeMode.GLASS,
-            onClick = { onThemeChange(ThemeMode.GLASS) }
         )
     }
 }
@@ -1418,30 +1884,11 @@ private fun ThemeOption(
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
             .background(bgColor)
-            .clickable(onClick = onClick)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Preview circle
-        Box(
-            modifier = Modifier
-                .size(40.dp)
-                .clip(CircleShape)
-                .background(
-                    if (selected) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.surfaceVariant
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            if (selected) {
-                Icon(
-                    Icons.Filled.Star,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimary,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-        }
+        RadioButton(selected = selected, onClick = null)
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
@@ -1465,7 +1912,7 @@ private fun GpuDriverSelector(
     currentDriver: GpuDriver,
     onDriverChange: (GpuDriver) -> Unit,
 ) {
-    Column {
+    Column(Modifier.padding(if (LocalUiStyle.current == UiStyle.FLOW) 8.dp else 0.dp)) {
         DriverOption(
             title = stringResource(R.string.srceng_gpu_driver_turnip),
             description = stringResource(R.string.srceng_gpu_driver_turnip_desc),
@@ -1502,29 +1949,11 @@ private fun DriverOption(
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
             .background(bgColor)
-            .clickable(onClick = onClick)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier
-                .size(40.dp)
-                .clip(CircleShape)
-                .background(
-                    if (selected) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.surfaceVariant
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            if (selected) {
-                Icon(
-                    Icons.Filled.Build,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimary,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-        }
+        RadioButton(selected = selected, onClick = null)
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
@@ -1544,129 +1973,75 @@ private fun DriverOption(
 // ── About Tab ───────────────────────────────────────────────────────
 
 @Composable
-private fun AboutPage(
-    onAbout: () -> Unit,
-    onDismissAbout: () -> Unit,
-) {
+private fun AboutPage(onAbout: () -> Unit) {
+    val fluid = LocalUiStyle.current == UiStyle.FLOW
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Spacer(Modifier.height(24.dp))
-
-        Icon(
-            imageVector = Icons.Filled.Star,
-            contentDescription = null,
-            modifier = Modifier.size(64.dp),
-            tint = MaterialTheme.colorScheme.primary
-        )
-
-        Spacer(Modifier.height(16.dp))
-
-        Text(
-            text = stringResource(R.string.srceng_app_name),
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary
-        )
-
-        Spacer(Modifier.height(8.dp))
-
-        Text(
-            text = stringResource(R.string.srceng_launcher_subtitle),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-
-        Spacer(Modifier.height(24.dp))
-
-        Card(
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-            ),
-            shape = RoundedCornerShape(16.dp),
+        Surface(
+            color = if (fluid) Color.Transparent else MaterialTheme.colorScheme.primaryContainer,
+            shape = MaterialTheme.shapes.extraLarge,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Column(modifier = Modifier.padding(20.dp)) {
-                AboutRow(
-                    stringResource(R.string.srceng_version),
-                    "1.20"
-                )
-                HorizontalDivider(
-                    modifier = Modifier.padding(vertical = 12.dp),
-                    color = MaterialTheme.colorScheme.outlineVariant
-                )
-                AboutRow(
-                    stringResource(R.string.srceng_engine_label),
-                    "Source Engine + SDL3"
-                )
-                HorizontalDivider(
-                    modifier = Modifier.padding(vertical = 12.dp),
-                    color = MaterialTheme.colorScheme.outlineVariant
-                )
-                AboutRow(
-                    stringResource(R.string.srceng_min_sdk),
-                    "24"
-                )
-                AboutRow(
-                    stringResource(R.string.srceng_target_sdk),
-                    "36"
-                )
+            if (fluid) {
+                Row(Modifier.padding(horizontal = 8.dp, vertical = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Image(painterResource(R.drawable.ic_launcher), contentDescription = null, modifier = Modifier.size(72.dp).clip(RoundedCornerShape(20.dp)))
+                    Spacer(Modifier.width(16.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.srceng_app_name), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.srceng_launcher_subtitle), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Spacer(Modifier.height(8.dp))
+                        Text(BuildConfig.VERSION_NAME, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                    }
+                }
+            } else {
+                Column(Modifier.padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Image(painterResource(R.drawable.ic_launcher), contentDescription = null, modifier = Modifier.size(80.dp).clip(RoundedCornerShape(24.dp)))
+                    Spacer(Modifier.height(16.dp))
+                    Text(stringResource(R.string.srceng_app_name), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                    Text(stringResource(R.string.srceng_launcher_subtitle), style = MaterialTheme.typography.bodyMedium)
+                    Spacer(Modifier.height(8.dp))
+                    Text(BuildConfig.VERSION_NAME, style = MaterialTheme.typography.labelLarge)
+                }
             }
         }
-
-        Spacer(Modifier.height(20.dp))
-
-        Card(
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)
-            ),
-            shape = RoundedCornerShape(16.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(modifier = Modifier.padding(20.dp)) {
-                Text(
-                    text = stringResource(R.string.srceng_credits),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    text = stringResource(R.string.srceng_credits_text),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    lineHeight = 22.sp
+        SettingsCard(padded = true) {
+            AboutRow(stringResource(R.string.srceng_version), BuildConfig.VERSION_NAME)
+            HorizontalDivider(Modifier.padding(vertical = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
+            AboutRow(stringResource(R.string.srceng_engine_label), "Source Engine + SDL3")
+            HorizontalDivider(Modifier.padding(vertical = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
+            AboutRow(stringResource(R.string.srceng_min_sdk), "24")
+            Spacer(Modifier.height(12.dp))
+            AboutRow(stringResource(R.string.srceng_target_sdk), "36")
+        }
+        if (fluid) {
+            SectionHeader(R.string.srceng_credits, Icons.Filled.Info)
+            SettingsCard {
+                PreferenceRow(
+                    icon = Icons.Filled.Info,
+                    title = stringResource(R.string.srceng_full_credits),
+                    description = stringResource(R.string.srceng_credits_text),
+                    onClick = onAbout
                 )
             }
-        }
-
-        Spacer(Modifier.height(12.dp))
-
-        TextButton(onClick = onAbout) {
-            Text(stringResource(R.string.srceng_full_credits))
+        } else {
+            SettingsCard(padded = true) {
+                Text(stringResource(R.string.srceng_credits), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height(12.dp))
+                Text(stringResource(R.string.srceng_credits_text), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, lineHeight = 24.sp)
+                Spacer(Modifier.height(12.dp))
+                TextButton(onClick = onAbout) { Text(stringResource(R.string.srceng_full_credits)) }
+            }
         }
     }
 }
 
 @Composable
 private fun AboutRow(label: String, value: String) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Medium
-        )
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+        Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
     }
 }
 

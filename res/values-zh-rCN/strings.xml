@@ -14,12 +14,14 @@ BTC（比特币）: bc1qnjq92jj9uqjtafcx2zvnwd48q89hgtd6w8a6na
 XMR(Monero):48iXvX61MU24m5VGc77rXQYKmoww3dZh6hn7mEwDaLVTfGhyBKq2teoPpeBq6xvqj4itsGh6EzNTzBty6ZDDevApCFNpsJg
 通过DeepL翻译 https://www.deepl.com"</string>
     <string name="srceng_launcher_launch">启动</string>
+    <string name="srceng_launcher_set">选择</string>
     <string name="srceng_launcher_ok">确定</string>
     <string name="srceng_launcher_error">错误</string>
     <string name="srceng_launcher_error_missing_obb_a">不存在</string>
     <string name="srceng_launcher_error_missing_obb_b">路径上的文件</string>
     <string name="srceng_launcher_error_test_write">测试写入失败，所有文件将存储在</string>
     <string name="srceng_launcher_error_no_permission">没有权限，游戏就无法运行</string>
+    <string name="srceng_launcher_error_find_gameinfo">未找到游戏资源，请检查游戏路径。</string>
     <string name="srceng_launcher_command_args">命令行参数</string>
     <string name="srceng_launcher_env">环境变量</string>
     <string name="srceng_launcher_game_path">游戏资源路径</string>
@@ -93,9 +95,24 @@ XMR(Monero):48iXvX61MU24m5VGc77rXQYKmoww3dZh6hn7mEwDaLVTfGhyBKq2teoPpeBq6xvqj4it
     <string name="srceng_config_hint">启动游戏前配置原生引擎参数</string>
     <string name="srceng_min_sdk">最低SDK</string>
     <string name="srceng_target_sdk">目标SDK</string>
-    <string name="srceng_section_theme">主题</string>
+    <string name="srceng_section_appearance">外观</string>
+    <string name="srceng_ui_style">界面风格</string>
+    <string name="srceng_color_mode">颜色模式</string>
+    <string name="srceng_style_flow">灵动布局</string>
+    <string name="srceng_style_flow_desc">大标题、分组容器和悬浮导航</string>
+    <string name="srceng_style_standard">标准布局</string>
+    <string name="srceng_style_standard_desc">动态配色与熟悉的 Android 组件</string>
+    <string name="srceng_theme_system">跟随系统</string>
+    <string name="srceng_theme_system_desc">跟随设备的亮色或暗色外观</string>
+    <string name="srceng_theme_light">亮色</string>
+    <string name="srceng_theme_light_desc">始终使用亮色配色</string>
     <string name="srceng_theme_dark">暗色</string>
-    <string name="srceng_theme_glass">液态玻璃</string>
-    <string name="srceng_theme_dark_desc">暗色橙色调 MD3 主题</string>
-    <string name="srceng_theme_glass_desc">iOS 风格毛玻璃主题</string>
+    <string name="srceng_theme_dark_desc">始终使用暗色配色</string>
+    <string name="srceng_refresh">刷新</string>
+    <string name="srceng_installed">已安装</string>
+    <string name="srceng_library_ready">游戏已就绪</string>
+    <string name="srceng_library_setup">设置游戏资源</string>
+    <string name="srceng_games_available">可用游戏与模组：%d</string>
+    <string name="srceng_value_empty">未设置</string>
+    <string name="srceng_section_controls_display">控制与显示</string>
 </resources>
