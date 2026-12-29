@@ -146,10 +146,13 @@ public class SDLControllerManager
         }
         */
 
-        return ((sources & InputDevice.SOURCE_CLASS_JOYSTICK) != 0 ||
-                ((sources & InputDevice.SOURCE_DPAD) == InputDevice.SOURCE_DPAD) ||
-                ((sources & InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD)
-        );
+        return isGamepadMotionSource(sources) ||
+               (sources & InputDevice.SOURCE_DPAD) == InputDevice.SOURCE_DPAD;
+    }
+
+    static boolean isGamepadMotionSource(int source) {
+        return (source & InputDevice.SOURCE_CLASS_JOYSTICK) != 0 ||
+               (source & InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD;
     }
 
 }
@@ -248,7 +251,11 @@ class SDLJoystickHandler {
                     List<InputDevice.MotionRange> ranges = joystickDevice.getMotionRanges();
                     Collections.sort(ranges, new RangeComparator());
                     for (InputDevice.MotionRange range : ranges) {
-                        if (((range.getSource() & InputDevice.SOURCE_CLASS_JOYSTICK) != 0) && axisStrsSet.add(range.getAxis())) {
+                        // Bluetooth pads on some Android builds report their
+                        // motion ranges with SOURCE_GAMEPAD in addition to (or
+                        // instead of) SOURCE_CLASS_JOYSTICK. Accept both so
+                        // sticks and triggers are not silently dropped.
+                        if (SDLControllerManager.isGamepadMotionSource(range.getSource()) && axisStrsSet.add(range.getAxis())) {
                             if (range.getAxis() == MotionEvent.AXIS_HAT_X || range.getAxis() == MotionEvent.AXIS_HAT_Y) {
                                 joystick.hats.add(range);
                             } else {
@@ -364,7 +371,10 @@ class SDLJoystickHandler {
                 for (int i = 0; i < joystick.axes.size(); i++) {
                     InputDevice.MotionRange range = joystick.axes.get(i);
                     /* Normalize the value to -1...1 */
-                    float value = (event.getAxisValue(range.getAxis(), actionPointerIndex) - range.getMin()) / range.getRange() * 2.0f - 1.0f;
+                    float rangeSize = range.getRange();
+                    float value = rangeSize > 0.0f
+                            ? (event.getAxisValue(range.getAxis(), actionPointerIndex) - range.getMin()) / rangeSize * 2.0f - 1.0f
+                            : 0.0f;
                     SDLControllerManager.onNativeJoy(joystick.device_id, i, value);
                 }
                 for (int i = 0; i < joystick.hats.size() / 2; i++) {
@@ -767,8 +777,14 @@ class SDLGenericMotionListener_API14 implements View.OnGenericMotionListener {
     // Generic Motion (mouse hover, joystick...) events go here
     @Override
     public boolean onGenericMotion(View v, MotionEvent event) {
-        if (event.getSource() == InputDevice.SOURCE_JOYSTICK)
+        // A Bluetooth controller may expose a combined source such as
+        // SOURCE_GAMEPAD | SOURCE_JOYSTICK. Do not use exact equality here;
+        // otherwise Android delivers the event but SDL never sees its axes.
+        if (event.getActionMasked() == MotionEvent.ACTION_MOVE &&
+                SDLControllerManager.isGamepadMotionSource(event.getSource()) &&
+                SDLControllerManager.isDeviceSDLJoystick(event.getDeviceId())) {
             return SDLControllerManager.handleJoystickMotionEvent(event);
+        }
 
         float x, y;
         int action = event.getActionMasked();

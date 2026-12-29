@@ -208,7 +208,7 @@ class LauncherActivity : ComponentActivity() {
     private val runtimePermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { _ ->
-        // Audio and notifications are best-effort: a denial must never block
+        // Audio, notifications and Bluetooth are best-effort: a denial must never block
         // launching or re-prompt. Only storage really matters.
         maybeRequestStorageAccess()
     }
@@ -276,9 +276,9 @@ class LauncherActivity : ComponentActivity() {
             storageSettingsRequested = false
         }
 
-        if (hasAllRequiredPermissions()) return
+        if (hasAllRequiredPermissions() && !needsBluetoothPermission()) return
 
-        // Ask at most once per process so we never spam the user with dialogs.
+        // Ask once on resume, including after an update with storage already granted.
         if (!permissionRequested) {
             permissionRequested = true
             requestMissingPermissions()
@@ -475,6 +475,11 @@ class LauncherActivity : ComponentActivity() {
         }
     }
 
+    private fun needsBluetoothPermission(): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            packageManager.hasSystemFeature(PackageManager.FEATURE_BLUETOOTH_LE) &&
+            checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED
+
     /**
      * Runtime permissions that still need to be granted for this SDK level.
      * Storage itself is intentionally excluded on API 30+ because the platform
@@ -482,6 +487,13 @@ class LauncherActivity : ComponentActivity() {
      */
     private fun missingRuntimePermissions(): MutableList<String> {
         val missing = mutableListOf<String>()
+
+        // Android 12 changed paired Bluetooth device access to runtime
+        // permissions. Without CONNECT the SDL HID bridge cannot enumerate
+        // BLE controllers (including controllers already paired in Settings).
+        if (needsBluetoothPermission()) {
+            missing.add(Manifest.permission.BLUETOOTH_CONNECT)
+        }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M &&
             checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
@@ -503,8 +515,7 @@ class LauncherActivity : ComponentActivity() {
         return missing
     }
 
-    // Storage is the only permission that actually gates launching. Audio and
-    // notifications are requested best-effort and never block.
+    // Storage is the only permission that actually gates launching.
     private fun hasAllRequiredPermissions(): Boolean = hasStorageAccess()
 
     private fun requestMissingPermissions() {
