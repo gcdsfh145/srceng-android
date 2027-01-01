@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
+import android.os.Build
 import android.util.Log
 import me.nillerusr.ExtractAssets
 import me.nillerusr.LauncherActivity
@@ -128,12 +129,30 @@ object ValveActivity2 {
      * firmware loader being involved at all.
      */
     @JvmStatic
+    fun isQualcommAdreno(): Boolean {
+        if (File("/dev/kgsl-3d0").exists()) return true
+        val hw = Build.HARDWARE.lowercase(Locale.ROOT)
+        if (hw.contains("qcom") || hw.contains("qualcomm") || hw.contains("adreno")) return true
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val socMfr = Build.SOC_MANUFACTURER.lowercase(Locale.ROOT)
+            if (socMfr.contains("qualcomm") || socMfr.contains("qti")) return true
+        }
+        return false
+    }
+
+    @JvmStatic
+    fun defaultGpuDriverName(): String {
+        return if (isQualcommAdreno()) GpuDriver.TURNIP.name else GpuDriver.SYSTEM.name
+    }
+
+    @JvmStatic
     fun setupGpuDriver(context: Context) {
         val prefs = mPref ?: context.getSharedPreferences("mod", Context.MODE_PRIVATE).also {
             mPref = it
         }
-        val driverName = prefs.getString(DRIVER_PREF_KEY, GpuDriver.TURNIP.name) ?: GpuDriver.TURNIP.name
-        val useTurnip = driverName.equals(GpuDriver.TURNIP.name, ignoreCase = true)
+        val defaultDriver = defaultGpuDriverName()
+        val driverName = prefs.getString(DRIVER_PREF_KEY, defaultDriver) ?: defaultDriver
+        val useTurnip = driverName.equals(GpuDriver.TURNIP.name, ignoreCase = true) && isQualcommAdreno()
 
         if (!useTurnip) {
             setenv("SRCENG_VULKAN_SHIM", "", 1)

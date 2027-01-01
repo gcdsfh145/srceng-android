@@ -196,7 +196,9 @@ class LauncherActivity : ComponentActivity() {
     private var volumeButtons by mutableStateOf(false)
     private var uiStyle by mutableStateOf(UiStyle.FLOW)
     private var themeMode by mutableStateOf(ThemeMode.SYSTEM)
-    private var gpuDriver by mutableStateOf(GpuDriver.TURNIP)
+    private var gpuDriver by mutableStateOf(
+        if (ValveActivity2.isQualcommAdreno()) GpuDriver.TURNIP else GpuDriver.SYSTEM
+    )
 
     private val directoryPicker = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -309,12 +311,15 @@ class LauncherActivity : ComponentActivity() {
         themeMode = try {
             ThemeMode.valueOf(legacyTheme ?: ThemeMode.SYSTEM.name)
         } catch (_: Exception) { ThemeMode.SYSTEM }
+        val defaultDriverName = ValveActivity2.defaultGpuDriverName()
         gpuDriver = try {
             GpuDriver.valueOf(
-                preferences.getString(ValveActivity2.DRIVER_PREF_KEY, GpuDriver.TURNIP.name)
-                    ?: GpuDriver.TURNIP.name
+                preferences.getString(ValveActivity2.DRIVER_PREF_KEY, defaultDriverName)
+                    ?: defaultDriverName
             )
-        } catch (_: Exception) { GpuDriver.TURNIP }
+        } catch (_: Exception) {
+            if (ValveActivity2.isQualcommAdreno()) GpuDriver.TURNIP else GpuDriver.SYSTEM
+        }
     }
 
     private fun saveSettings() {
