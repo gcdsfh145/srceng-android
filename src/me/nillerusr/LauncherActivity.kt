@@ -242,15 +242,15 @@ class LauncherActivity : ComponentActivity() {
                     gpuDriver = gpuDriver,
                     showAbout = showAbout,
                     onTabSelected = { selectedTab = it },
-                    onCommandLineChange = { commandLine = it },
-                    onEnvironmentChange = { environment = it },
-                    onGamePathChange = { gamePath = it },
-                    onTouchControlsChange = { touchControls = it },
-                    onImmersiveModeChange = { immersiveMode = it },
-                    onVolumeButtonsChange = { volumeButtons = it },
-                    onUiStyleChange = { uiStyle = it },
-                    onThemeModeChange = { themeMode = it },
-                    onGpuDriverChange = { gpuDriver = it },
+                    onCommandLineChange = { commandLine = it; saveSettings() },
+                    onEnvironmentChange = { environment = it; saveSettings() },
+                    onGamePathChange = { gamePath = it; saveSettings() },
+                    onTouchControlsChange = { touchControls = it; saveSettings() },
+                    onImmersiveModeChange = { immersiveMode = it; saveSettings() },
+                    onVolumeButtonsChange = { volumeButtons = it; saveSettings() },
+                    onUiStyleChange = { uiStyle = it; saveSettings() },
+                    onThemeModeChange = { themeMode = it; saveSettings() },
+                    onGpuDriverChange = { gpuDriver = it; saveSettings() },
                     onChooseDirectory = {
                         directoryPicker.launch(Intent(this, DirchActivity::class.java))
                     },
@@ -322,9 +322,9 @@ class LauncherActivity : ComponentActivity() {
         }
     }
 
-    private fun saveSettings() {
+    private fun saveSettings(sync: Boolean = false) {
         if (!::preferences.isInitialized) return
-        preferences.edit()
+        val editor = preferences.edit()
             .putString("argv", commandLine)
             .putString("gamepath", gamePath)
             .putString("env", environment)
@@ -334,7 +334,7 @@ class LauncherActivity : ComponentActivity() {
             .putString("ui_style", uiStyle.name)
             .putString("theme_mode", themeMode.name)
             .putString(ValveActivity2.DRIVER_PREF_KEY, gpuDriver.name)
-            .apply()
+        if (sync) editor.commit() else editor.apply()
     }
 
     // ── Game detection ──────────────────────────────────────────────
@@ -439,9 +439,11 @@ class LauncherActivity : ComponentActivity() {
             ).show()
             return
         }
-        saveSettings()
+        saveSettings(sync = true)
         val intent = Intent(this, SDLActivity::class.java).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            putExtra("argv", commandLine)
+            putExtra("env", environment)
             if (gameDir != null) {
                 putExtra("gamedir", gameDir)
             }
@@ -1444,7 +1446,8 @@ private fun SettingsScreen(
                     EditablePreferenceRow(
                         title = stringResource(R.string.srceng_launcher_env),
                         value = environment,
-                        onValueChange = onEnvironmentChange
+                        onValueChange = onEnvironmentChange,
+                        singleLine = false
                     )
                 } else {
                     OutlinedTextField(
@@ -1653,7 +1656,12 @@ private fun PreferenceRow(
 }
 
 @Composable
-private fun EditablePreferenceRow(title: String, value: String, onValueChange: (String) -> Unit) {
+private fun EditablePreferenceRow(
+    title: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    singleLine: Boolean = true,
+) {
     var editing by rememberSaveable { mutableStateOf(false) }
     var draft by rememberSaveable { mutableStateOf("") }
     PreferenceRow(
@@ -1670,7 +1678,8 @@ private fun EditablePreferenceRow(title: String, value: String, onValueChange: (
                 OutlinedTextField(
                     value = draft,
                     onValueChange = { draft = it },
-                    singleLine = true,
+                    singleLine = singleLine,
+                    maxLines = if (singleLine) 1 else 6,
                     textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
                     modifier = Modifier.fillMaxWidth()
                 )

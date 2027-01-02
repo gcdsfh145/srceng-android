@@ -81,10 +81,21 @@ object ValveActivity2 {
 
         val map = intent.getStringExtra("map")?.takeIf { it.isNotEmpty() }
 
-        var argv = intent.getStringExtra("argv")
-            ?.takeIf { it.isNotEmpty() }
-            ?: prefs.getString("argv", "-console").orEmpty()
-        argv = "-game $gameDir $argv"
+        val userArgv = if (intent.hasExtra("argv")) {
+            intent.getStringExtra("argv").orEmpty()
+        } else {
+            prefs.getString("argv", "-console").orEmpty()
+        }.trim()
+
+        val hasExplicitGameFlag = Regex("""(?:^|\s)-game(?:\s|$)""", RegexOption.IGNORE_CASE)
+            .containsMatchIn(userArgv)
+        val launchedSpecificGame = !intent.getStringExtra("gamedir").isNullOrEmpty()
+        var argv = if (launchedSpecificGame || !hasExplicitGameFlag) {
+            if (userArgv.isNotEmpty()) "-game $gameDir $userArgv" else "-game $gameDir"
+        } else {
+            userArgv
+        }
+
         // Loads a custom map straight away, no console command needed.
         if (map != null) {
             argv = "$argv +map $map"
@@ -111,10 +122,68 @@ object ValveActivity2 {
 
         setupGpuDriver(context)
 
+        val userEnv = if (intent.hasExtra("env")) {
+            intent.getStringExtra("env").orEmpty()
+        } else {
+            prefs.getString("env", "").orEmpty()
+        }
+        applyUserEnv(userEnv)
+
         Log.v("SRCAPK", "argv=$argv")
         Log.v("SRCAPK", "vpks=$vpks")
         Log.v("SRCAPK", "fontDir=${context.filesDir.path}")
         setArgs(argv)
+    }
+
+    /**
+     * Parses user-supplied KEY=VALUE entries (separated by whitespace, newlines,
+     * or semicolons, with optional single/double quotes around values) and
+     * exports them into the native process environment.
+     */
+    @JvmStatic
+    fun applyUserEnv(rawEnv: String) {
+        if (rawEnv.isBlank()) return
+        val tokens = mutableListOf<String>()
+        val cur = StringBuilder()
+        var quote: Char? = null
+        var i = 0
+        while (i < rawEnv.length) {
+            val ch = rawEnv[i]
+            if (quote != null) {
+                if (ch == quote) {
+                    quote = null
+                } else if (ch == '\\' && quote == '"' && i + 1 < rawEnv.length) {
+                    i++
+                    cur.append(rawEnv[i])
+                } else {
+                    cur.append(ch)
+                }
+            } else {
+                when (ch) {
+                    '"', '\'' -> quote = ch
+                    ' ', '\t', '\r', '\n', ';' -> {
+                        if (cur.isNotEmpty()) {
+                            tokens.add(cur.toString())
+                            cur.setLength(0)
+                        }
+                    }
+                    else -> cur.append(ch)
+                }
+            }
+            i++
+        }
+        if (cur.isNotEmpty()) tokens.add(cur.toString())
+
+        for (token in tokens) {
+            if (token.equals("export", ignoreCase = true)) continue
+            val eq = token.indexOf('=')
+            if (eq <= 0) continue
+            val key = token.substring(0, eq).trim()
+            val value = token.substring(eq + 1)
+            if (key.isEmpty()) continue
+            setenv(key, value, 1)
+            Log.i("SRCAPK", "user env: $key=$value")
+        }
     }
 
     /**
